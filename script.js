@@ -543,6 +543,7 @@ async function carregarPerfilRemoto(userId) {
     AppState.usuario.vipExpiraEm = data.vip_expires_at ? new Date(data.vip_expires_at) : null;
     AppState.usuario.isVip = !!data.is_vip && (!AppState.usuario.vipExpiraEm || AppState.usuario.vipExpiraEm > new Date());
     await carregarFavoritosRemotos(userId);
+    await carregarProgressoRemoto(userId);
   } catch (e) {
     AppState.usuario.isAdmin = false;
   }
@@ -1050,7 +1051,7 @@ function renderizarRanking() {
     return;
   }
   container.innerHTML = lista.map((obra, i) => {
-    const medalha = ['🥇', '🥈', '🥉'][i] || '#' + (i + 1);
+    const medalha = '#' + (i + 1);
     const id = escaparHtml(obra.id);
     return `
       <div class="ranking-item" onclick="abrirDetalhesObra('${id}')" tabindex="0" role="listitem">
@@ -1219,7 +1220,7 @@ function renderizarListaCapitulos() {
   itens.forEach(({ cap, indice }) => {
     const opt = document.createElement('option');
     opt.value = String(indice);
-    opt.textContent = (cap.vipOnly ? '👑 ' : '') + cap.titulo;
+    opt.textContent = (cap.vipOnly ? 'VIP · ' : '') + cap.titulo;
     select.appendChild(opt);
   });
   select.value = String(AppState.leitor.indiceCapituloAtual);
@@ -1407,6 +1408,7 @@ function atualizarProgressoLeitor() {
     : (document.documentElement.scrollHeight - window.innerHeight);
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((topo / total) * 100))) : 0;
   fill.style.width = pct + '%';
+  agendarProgressoRemoto(pct);
   barra.setAttribute('aria-valuenow', String(pct));
 }
 
@@ -1419,6 +1421,7 @@ function resetarZoomLeitor() {
 }
 
 function fecharLeitor() {
+  salvarProgressoRemoto(_progressoUltimoPct);
   toggleModal('readerModal', false);
   AppState.leitor.modoImersivo = false;
   AppState.leitor.cargaId = (AppState.leitor.cargaId || 0) + 1;
@@ -1620,6 +1623,114 @@ function carregarFavoritosUsuario() {
     : '<div class="empty-state"><i class="fa-regular fa-heart" aria-hidden="true"></i><p>Você ainda não favoritou nenhuma obra.</p><p class="empty-hint">Explore o catálogo e clique no coração para salvar suas obras preferidas.</p></div>';
 }
 
+/* ==========================================================================
+   Progresso de leitura persistente (tabela public.reading_progress)
+   Objetivo: continuar de onde parou em qualquer dispositivo.
+   O localStorage continua como cache; a gravação real é no Supabase.
+   ========================================================================== */
+
+let _progressoTimer = null;
+let _progressoUltimoPct = 0;
+
+function paginasVisiveisLeitor() {
+  const container = document.getElementById('readerCascataContainer');
+  if (!container) return 0;
+  return container.querySelectorAll('img.reader-page').length;
+}
+
+function montarProgressoAtual(percentual) {
+  const leitor = AppState.leitor || {};
+  const capitulos = leitor.capitulosObraAtual || [];
+  const cap = capitulos[leitor.indiceCapituloAtual] || {};
+  const totalPaginas = paginasVisiveisLeitor();
+  const pct = Math.max(0, Math.min(100, Number(percentual) || 0));
+  const pagina = totalPaginas
+    ? Math.max(1, Math.min(totalPaginas, Math.ceil((pct / 100) * totalPaginas) || 1))
+    : 1;
+  const chapterId = cap.id && ehUuid(String(cap.id)) ? String(cap.id) : null;
+  return {
+    user_id: AppState.usuario.id,
+    work_id: String(leitor.obraAtualId),
+    chapter_id: chapterId,
+    chapter_number: cap.numero != null ? String(cap.numero) : null,
+    page: pagina,
+    total_pages: totalPaginas || null,
+    percent: pct,
+    updated_at: new Date().toISOString()
+  };
+}
+
+async function salvarProgressoRemoto(percentual) {
+  if (!AppState.supabase || !AppState.usuario.logado || !AppState.usuario.id) return false;
+  const obraId = AppState.leitor.obraAtualId;
+  if (!obraId || !ehUuid(String(obraId))) return false;
+  try {
+    const { error } = await AppState.supabase
+      .from('reading_progress')
+      .upsert(montarProgressoAtual(percentual), { onConflict: 'user_id,work_id' });
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    /* Tabela ausente (migração pendente) ou rede: o histórico local continua válido. */
+    console.warn('[SolitudeScan] Progresso remoto não gravado:', err.message || err);
+    return false;
+  }
+}
+
+function agendarProgressoRemoto(percentual) {
+  _progressoUltimoPct = Math.max(0, Math.min(100, Number(percentual) || 0));
+  if (!AppState.usuario.logado || !AppState.usuario.id) return;
+  if (_progressoTimer) return;
+  _progressoTimer = setTimeout(() => {
+    _progressoTimer = null;
+    salvarProgressoRemoto(_progressoUltimoPct);
+  }, 4000);
+}
+
+async function carregarProgressoRemoto(userId) {
+  if (!AppState.supabase || !userId) return;
+  try {
+    const { data, error } = await AppState.supabase
+      .from('reading_progress')
+      .select('work_id,chapter_id,chapter_number,page,total_pages,percent,updated_at')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    if (!data || !data.length) return;
+
+    const remotos = data.map(p => ({
+      obraId: String(p.work_id),
+      capitulo: p.chapter_number != null ? String(p.chapter_number) : '1',
+      data: p.updated_at,
+      pagina: p.page,
+      percentual: p.percent
+    }));
+    const porObra = new Map(remotos.map(r => [r.obraId, r]));
+
+    AppState.usuario.historico = AppState.usuario.historico.map(h => {
+      const remoto = porObra.get(String(h.obraId));
+      if (!remoto) return h;
+      const maisRecente = new Date(remoto.data) > new Date(h.data);
+      return maisRecente
+        ? { ...h, capitulo: remoto.capitulo, data: remoto.data, pagina: remoto.pagina, percentual: remoto.percentual }
+        : h;
+    });
+
+    const conhecidas = new Set(AppState.usuario.historico.map(h => String(h.obraId)));
+    remotos.forEach(r => {
+      if (!conhecidas.has(r.obraId)) AppState.usuario.historico.push(r);
+    });
+
+    AppState.usuario.historico.sort((a, b) => new Date(b.data) - new Date(a.data));
+    AppState.usuario.historico = AppState.usuario.historico.slice(0, CONFIG.MAX_HISTORICO_ITEMS);
+    localStorage.setItem('solitude_historico', JSON.stringify(AppState.usuario.historico));
+    if (typeof renderizarContinueLendo === 'function') renderizarContinueLendo();
+  } catch (err) {
+    console.warn('[SolitudeScan] Progresso remoto indisponível:', err.message || err);
+  }
+}
+
 function salvarNoHistorico(obraId, capituloNumero) {
   const id = String(obraId);
   const entrada = { obraId: id, capitulo: capituloNumero, data: new Date().toISOString() };
@@ -1627,6 +1738,7 @@ function salvarNoHistorico(obraId, capituloNumero) {
     .slice(0, CONFIG.MAX_HISTORICO_ITEMS);
   localStorage.setItem('solitude_historico', JSON.stringify(AppState.usuario.historico));
   renderizarContinueLendo();
+  salvarProgressoRemoto(0);
 }
 
 function carregarHistoricoUsuario() {
