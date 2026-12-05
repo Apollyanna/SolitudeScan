@@ -1,4 +1,4 @@
-const CACHE = 'solitude-v10';
+const CACHE = 'solitude-v11';
 const CORE = [
   '/',
   '/index.html',
@@ -20,6 +20,8 @@ const CORE = [
   '/icon-512.png',
   '/icon-32.png',
   '/apple-touch-icon.png',
+  '/sobre.html',
+  '/faq.html',
   '/404.html'
 ];
 
