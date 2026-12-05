@@ -24,6 +24,12 @@
   };
 
   var CARGOS = { leitor: 'Leitor', cooperador: 'Cooperador', admin: 'Administrador' };
+  var PERMISSOES = [
+    { chave: 'criar_obras', rotulo: 'Criar obras' },
+    { chave: 'editar_obras', rotulo: 'Editar obras' },
+    { chave: 'enviar_capitulos', rotulo: 'Enviar capítulos' },
+    { chave: 'ver_estatisticas', rotulo: 'Ver estatísticas' }
+  ];
   var STATUS_CONTA = { ativo: 'Ativa', suspenso: 'Suspensa', banido: 'Banida' };
   var TIPOS_NOTIF = {
     novo_capitulo: 'Capítulos',
@@ -488,6 +494,13 @@
 
   async function adminUsuarios() {
     corpo().innerHTML = '<div class="plat-empty">Carregando usuários...</div>';
+    // Permissões individuais (migração 20261201000000). Se a tabela ainda não
+    // existir, o painel continua funcionando com o padrão liberado.
+    var permissoesPorUsuario = {};
+    try {
+      var rp = await sb().from('staff_permissions').select('*');
+      if (!rp.error) (rp.data || []).forEach(function (p) { permissoesPorUsuario[p.user_id] = p; });
+    } catch (e) {}
     var res = await sb().from('profiles').select('*').order('created_at', { ascending: false }).limit(80);
     if (res.error) {
       corpo().innerHTML = '<div class="plat-alert plat-alert--erro">Não foi possível carregar usuários: ' + esc(textoErro(res.error)) + '</div>';
@@ -516,7 +529,18 @@
             ['ativo', 'suspenso', 'banido'].map(function (s) {
               return '<option value="' + s + '"' + (st === s ? ' selected' : '') + '>' + STATUS_CONTA[s] + '</option>';
             }).join('') + '</select>' +
-          '</div></div>';
+          '</div>' +
+          (papel === 'cooperador'
+            ? '<div class="plat-perms" data-perms="' + esc(u.id) + '">' +
+                '<span class="plat-perms__titulo">Permissões</span>' +
+                PERMISSOES.map(function (p) {
+                  var perms = permissoesPorUsuario[u.id] || {};
+                  var ativo = perms['pode_' + p.chave] !== false;
+                  return '<label class="plat-perm"><input type="checkbox" data-perm="' + p.chave + '"' + (ativo ? ' checked' : '') + '> ' + esc(p.rotulo) + '</label>';
+                }).join('') +
+              '</div>'
+            : '') +
+          '</div>';
       }).join('') + '</div>';
 
     corpo().querySelectorAll('[data-cargo]').forEach(function (sel) {
@@ -531,6 +555,27 @@
           return;
         }
         if (window.mostrarToast) mostrarToast('Cargo atualizado.', 'sucesso');
+      });
+    });
+
+    corpo().querySelectorAll('[data-perms]').forEach(function (bloco) {
+      var userId = bloco.getAttribute('data-perms');
+      bloco.querySelectorAll('input[data-perm]').forEach(function (chk) {
+        chk.addEventListener('change', async function () {
+          var payload = {};
+          bloco.querySelectorAll('input[data-perm]').forEach(function (c) {
+            payload[c.getAttribute('data-perm')] = c.checked;
+          });
+          chk.disabled = true;
+          var r = await sb().rpc('admin_definir_permissoes', { p_user: userId, p_permissoes: payload });
+          chk.disabled = false;
+          if (r.error) {
+            chk.checked = !chk.checked;
+            if (window.mostrarToast) mostrarToast('Falha ao salvar permissões: ' + textoErro(r.error), 'erro');
+            return;
+          }
+          if (window.mostrarToast) mostrarToast('Permissões atualizadas.', 'sucesso');
+        });
       });
     });
 
