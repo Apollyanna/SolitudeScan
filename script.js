@@ -362,10 +362,23 @@ async function executarLoginCustom(e) {
 
   const { data, error } = await AppState.supabase.auth.signInWithPassword({ email, password: senha });
   if (error) {
-    // Mensagem única de propósito: não revela se o e-mail existe, se a senha
-    // está errada ou se a conta ainda não foi confirmada (evita enumeração).
-    console.warn('[SolitudeScan] Falha de login:', error.message);
+    const msg = String(error.message || '');
+    const naoConfirmado = /email not confirmed|not confirmed|não confirmad|nao confirmad/i.test(msg);
+    console.warn('[SolitudeScan] Falha de login:', msg);
     registrarFalhaLogin(email);
+    if (naoConfirmado) {
+      // A conta existe, mas o e-mail ainda não foi validado: oferece reenvio real.
+      const reenviado = await reenviarEmailConfirmacao(email, true);
+      mostrarToast(
+        reenviado
+          ? 'Sua conta ainda não foi confirmada. Enviamos um novo link para ' + email + '. Confira a caixa de entrada e o spam.'
+          : 'Sua conta ainda não foi confirmada. Confira o e-mail de confirmação (e o spam) ou peça um novo link em "Reenviar confirmação".',
+        'alerta',
+        9000
+      );
+      return;
+    }
+    // Mensagem única de propósito: não revela se o e-mail existe (evita enumeração).
     mostrarToast('Não foi possível entrar. Confira e-mail e senha. Se você acabou de se cadastrar, confirme o e-mail antes de entrar.', 'erro', 7000);
     return;
   }
@@ -387,8 +400,7 @@ async function executarLoginCustom(e) {
   mostrarToast('Bem-vindo de volta, ' + AppState.usuario.nome + '! Boa leitura.', 'sucesso');
 }
 
-async function executarCadastro(e) {
-  e.preventDefault();
+async function executarCadastro(e) {  e.preventDefault();
   const email = document.getElementById('regEmail').value.trim();
   const senha = document.getElementById('regSenha').value;
   const conf = document.getElementById('regSenhaConf').value;
@@ -410,7 +422,15 @@ async function executarCadastro(e) {
     return;
   }
 
-  const { data, error } = await AppState.supabase.auth.signUp({ email, password: senha });
+  const { data, error } = await AppState.supabase.auth.signUp({
+    email,
+    password: senha,
+    options: {
+      // Garante que o link do e-mail volte para o site publicado (não para localhost)
+      // e caia direto na home, onde a sessão é restaurada automaticamente.
+      emailRedirectTo: urlRetornoAutenticacao()
+    }
+  });
   if (error) {
     console.warn('[SolitudeScan] Falha no cadastro:', error.message);
     mostrarToast('Não foi possível criar a conta. Se este e-mail já estiver cadastrado, use "Entrar" ou recupere a senha.', 'erro', 7000);
@@ -423,6 +443,7 @@ async function executarCadastro(e) {
 
   if (data.user && !data.session) {
     mostrarToast('Conta criada! Enviamos uma confirmação para seu e-mail: abra o link e depois volte para entrar.', 'sucesso', 8000);
+    abrirAvisoConfirmacao(email);
   } else {
     mostrarToast('Conta criada com sucesso! Agora é só entrar e aproveitar a leitura.', 'sucesso');
   }
