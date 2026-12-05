@@ -1,7 +1,8 @@
 // Varredura de botões do site: todo <button> visível precisa reagir ao clique
 // sem quebrar o JavaScript (uncaught / ReferenceError / TypeError).
 // Uso: node tests/botoes_sweep.mjs
-import { chromium } from '/opt/appjet/browser/node_modules/playwright/index.js';
+import pw from '/opt/appjet/browser/node_modules/playwright/index.js';
+const { chromium } = pw;
 import { spawn } from 'node:child_process';
 
 const PORTA = process.env.PORTA_TESTE || '3123';
