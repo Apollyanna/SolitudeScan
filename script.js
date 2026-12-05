@@ -603,6 +603,7 @@ function atualizarEstatisticasPerfil() {
 
 function renderizarMinhaAssinatura() {
   const box = document.getElementById('minhaAssinaturaContainer');
+  renderizarHistoricoPagamentos();
   if (!box) return;
   const u = AppState.usuario;
   if (!u.logado) {
@@ -933,8 +934,30 @@ function renderizarHeroBanner() {
   if (!destaques.length) {
     track.innerHTML = '';
     clearInterval(AppState.hero.interval);
+    const slider = document.getElementById('heroSlider');
+    if (slider) slider.classList.add('is-empty');
+    const indicadoresVazios = document.querySelector('.hero-indicators');
+    if (indicadoresVazios) indicadoresVazios.innerHTML = '';
+    track.innerHTML = `
+      <div class="hero-empty">
+        <span class="hero-empty-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
+        <h2>O catálogo está começando</h2>
+        <p>Assim que uma obra for publicada, ela aparece aqui em destaque. Enquanto isso, você já pode explorar o catálogo, criar sua conta e acompanhar as próximas atualizações.</p>
+        <ul class="hero-empty-points">
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i> Leitura gratuita com progresso salvo</li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i> Favoritos, listas e histórico</li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i> Publicação de obras por autores</li>
+        </ul>
+        <div class="hero-empty-actions">
+          <button type="button" class="btn-primary" onclick="focarCatalogo()"><i class="fa-solid fa-compass" aria-hidden="true"></i> Explorar catálogo</button>
+          <button type="button" class="btn-secondary" onclick="switchTab('tab-vip')"><i class="fa-solid fa-crown" aria-hidden="true"></i> Conhecer o VIP</button>
+        </div>
+      </div>`;
     return;
   }
+
+  const sliderAtivo = document.getElementById('heroSlider');
+  if (sliderAtivo) sliderAtivo.classList.remove('is-empty');
 
   AppState.hero.obras = destaques;
   AppState.hero.indice = 0;
@@ -1026,6 +1049,91 @@ function ativarSwipeHero() {
   }, { passive: true });
 }
 
+function estadoVazio(icone, titulo, texto, acaoRotulo, acao) {
+  return '<div class="empty-state">' +
+    '<span class="empty-icon"><i class="fa-solid ' + icone + '" aria-hidden="true"></i></span>' +
+    '<h3>' + escaparHtml(titulo) + '</h3>' +
+    '<p>' + escaparHtml(texto) + '</p>' +
+    (acaoRotulo && acao ? '<div class="empty-actions"><button type="button" class="btn-secondary" onclick="' + acao + '">' + escaparHtml(acaoRotulo) + '</button></div>' : '') +
+    '</div>';
+}
+
+function filtrarPorOrdem(ordem) {
+  const select = document.getElementById('ordenacaoSelect') || document.getElementById('ordemFiltro');
+  if (select) select.value = ordem;
+  AppState.catalogo.ordemFiltro = ordem;
+  if (typeof aplicarFiltros === 'function') aplicarFiltros();
+  const secao = document.getElementById('catalogoSection');
+  if (secao && secao.scrollIntoView) secao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function obrasVisiveis() {
+  return (AppState.catalogo.obrasRemotas || []).filter(o => !o.adulto || AppState.usuario.isAdmin);
+}
+
+function renderizarUltimasAtualizacoes() {
+  const container = document.getElementById('ultimasContainer');
+  if (!container) return;
+  const lista = obrasVisiveis()
+    .filter(o => o.atualizadoEm || o.ultimaAtualizacao)
+    .sort((a, b) => new Date(b.atualizadoEm || b.ultimaAtualizacao) - new Date(a.atualizadoEm || a.ultimaAtualizacao))
+    .slice(0, 12);
+  if (!lista.length) {
+    container.classList.add('rail--empty');
+    container.innerHTML = estadoVazio('fa-clock-rotate-left', 'Nenhuma atualização registrada',
+      'Quando um capítulo for publicado, ele aparece aqui com a data da atualização.',
+      'Explorar catálogo', 'focarCatalogo()');
+    return;
+  }
+  container.classList.remove('rail--empty');
+  container.innerHTML = lista.map(o => criarCardObra({ ...o, _atualizadoEm: o.atualizadoEm || o.ultimaAtualizacao })).join('');
+}
+
+function renderizarPopulares() {
+  const container = document.getElementById('popularesContainer');
+  if (!container) return;
+  const lista = obrasVisiveis()
+    .sort((a, b) => (b.visualizacoes || 0) - (a.visualizacoes || 0))
+    .slice(0, 12);
+  if (!lista.length) {
+    container.classList.add('rail--empty');
+    container.innerHTML = estadoVazio('fa-fire', 'Ainda sem obras populares',
+      'As obras mais lidas aparecem aqui conforme a comunidade lê e acompanha o catálogo.',
+      'Ver lançamentos', 'filtrarPorOrdem(\'recentes\')');
+    return;
+  }
+  container.classList.remove('rail--empty');
+  container.innerHTML = lista.map(criarCardObra).join('');
+}
+
+function renderizarLancamentos() {
+  const container = document.getElementById('lancamentosContainer');
+  if (!container) return;
+  const lista = obrasVisiveis()
+    .sort((a, b) => new Date(b.criadoEm || b.created_at || 0) - new Date(a.criadoEm || a.created_at || 0))
+    .slice(0, 12);
+  if (!lista.length) {
+    container.classList.add('rail--empty');
+    container.innerHTML = estadoVazio('fa-layer-group', 'Nenhum lançamento ainda',
+      'Obras recém-adicionadas ao catálogo serão listadas nesta seção.',
+      'Voltar ao início', "switchTab('tab-home')");
+    return;
+  }
+  container.classList.remove('rail--empty');
+  container.innerHTML = lista.map(criarCardObra).join('');
+}
+
+function renderizarHome() {
+  renderizarHeroBanner();
+  renderizarContinueLendo();
+  renderizarUltimasAtualizacoes();
+  renderizarPopulares();
+  renderizarTendencias();
+  renderizarRanking();
+  renderizarLancamentos();
+  renderizarGeneros();
+}
+
 function renderizarTendencias() {
   const container = document.getElementById('tendenciasContainer');
   if (!container) return;
@@ -1035,7 +1143,9 @@ function renderizarTendencias() {
     .slice(0, 6);
   container.innerHTML = lista.length
     ? lista.map(criarCardObra).join('')
-    : '<div class="empty-state"><p>Nenhuma tendência disponível.</p></div>';
+    : estadoVazio('fa-fire', 'Sem leituras registradas nesta semana',
+        'As obras com mais leituras no período aparecem aqui automaticamente.',
+        'Ver obras populares', "filtrarPorOrdem('populares')");
 }
 
 function renderizarRanking() {
@@ -1047,7 +1157,9 @@ function renderizarRanking() {
     .slice(0, 10);
 
   if (!lista.length) {
-    container.innerHTML = '<div class="empty-state"><p>Nenhuma obra avaliada ainda.</p></div>';
+    container.innerHTML = estadoVazio('fa-star', 'Ranking em construção',
+      'O ranking usa as avaliações reais dos leitores. Avalie uma obra para começar.',
+      'Explorar catálogo', 'focarCatalogo()');
     return;
   }
   container.innerHTML = lista.map((obra, i) => {
