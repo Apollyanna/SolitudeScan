@@ -51,8 +51,8 @@ def test_permite_respeita_papel_e_padrao_liberado():
     assert "create or replace function public.minha_permissao(p_acao text)" in SQL_NORMALIZADO
     corpo = SQL_NORMALIZADO[SQL_NORMALIZADO.index("function public.permite") :]
     # Admin sempre pode, e quem nao e cooperador nunca pode.
-    assert "p.role = 'admin' then true" in corpo
-    assert "p.role = 'cooperador' then false" in corpo
+    assert "p.id = p_user and p.role = 'admin') then true" in corpo
+    assert "p.id = p_user and p.role = 'cooperador') then false" in corpo
     # Cooperador sem linha em staff_permissions mantem o comportamento atual.
     assert re.search(r"\), true\) end;", corpo), "padrao para cooperador sem registro deve ser liberado"
 
@@ -86,7 +86,14 @@ def test_rpc_so_admin_grava_e_registra_auditoria():
 
 
 def test_aprovacao_de_obra_continua_exclusiva_do_admin():
-    """A migracao de permissoes nao pode afrouxar o fluxo de aprovacao."""
-    assert "proteger_aprovacao_obra" not in SQL, (
-        "a migracao de permissoes nao deve redefinir o trigger de aprovacao"
+    """A migracao de permissoes nao pode afrouxar o fluxo de aprovacao.
+
+    O nome do trigger pode aparecer em comentario explicativo; o que nao pode
+    existir aqui e uma redefinicao da funcao ou do trigger.
+    """
+    assert "create or replace function public.proteger_aprovacao_obra" not in SQL_NORMALIZADO, (
+        "a migracao de permissoes nao deve redefinir a funcao de aprovacao"
+    )
+    assert "create trigger proteger_aprovacao_obra" not in SQL_NORMALIZADO, (
+        "a migracao de permissoes nao deve recriar o trigger de aprovacao"
     )
