@@ -274,6 +274,16 @@
       <div id="minhaAssinaturaContainer" class="subscription-card" aria-live="polite">
         <p class="empty-hint">Entre na sua conta para ver o status da assinatura.</p>
       </div>
+
+      <div class="section-head section-head--compact">
+        <div>
+          <h3 class="section-title section-title--sm">Histórico de pagamentos</h3>
+          <p class="section-sub">Pedidos registrados no servidor e a situação de cada um</p>
+        </div>
+      </div>
+      <div id="historicoPagamentosContainer" class="payment-history" aria-live="polite">
+        <p class="empty-hint">Entre na sua conta para ver seus pedidos.</p>
+      </div>
     </section>
 
     <section aria-labelledby="tituloPlanos">
@@ -421,13 +431,19 @@
 
       <div class="profile-shell">
         <div class="profile-header">
-          <img id="profileAvatarLarge" src="icon.svg" alt="Avatar do usuário" class="profile-avatar-large" width="96" height="96" decoding="async">
-          <div class="profile-header-info">
-            <h2 id="profileNameLarge">Leitor</h2>
-            <p class="profile-email" id="profileEmail">—</p>
-            <div class="profile-badges">
-              <span id="profilePlanLarge" class="plan-badge">Plano Gratuito</span>
-              <span class="profile-email" id="profileMemberSince"></span>
+          <div class="profile-header-inner">
+            <img id="profileAvatarLarge" src="icon.svg" alt="Avatar do usuário" class="profile-avatar-large" width="96" height="96" decoding="async">
+            <div class="profile-header-info">
+              <h2 id="profileNameLarge">Leitor</h2>
+              <p class="profile-email" id="profileEmail">—</p>
+              <div class="profile-badges">
+                <span id="profilePlanLarge" class="plan-badge">Plano Gratuito</span>
+                <span class="meta-pill"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> <span id="profileMemberSince">—</span></span>
+              </div>
+            </div>
+            <div class="profile-actions">
+              <button type="button" class="btn-secondary" onclick="abrirConfigPerfil()"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar perfil</button>
+              <button type="button" class="btn-primary" onclick="switchTab('tab-vip')"><i class="fa-solid fa-crown" aria-hidden="true"></i> Gerenciar assinatura</button>
             </div>
           </div>
         </div>
@@ -449,15 +465,19 @@
           <button type="button" class="action-card" onclick="exportarDadosUsuario()">
             <i class="fa-solid fa-download" aria-hidden="true"></i><span>Exportar dados</span>
           </button>
+          <button type="button" class="action-card" onclick="switchTabProfile('conta', document.querySelector('.profile-tabs .tab-btn[data-aba=\"conta\"]'))">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Conta e privacidade</span>
+          </button>
           <button type="button" class="action-card" onclick="fazerLogout()">
             <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sair da conta</span>
           </button>
         </div>
 
         <div class="profile-tabs" role="tablist" aria-label="Seções do perfil">
-          <button type="button" role="tab" aria-selected="true" class="tab-btn active" onclick="switchTabProfile('historico', this)"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Histórico</button>
-          <button type="button" role="tab" aria-selected="false" class="tab-btn" onclick="switchTabProfile('favoritos', this)"><i class="fa-solid fa-heart" aria-hidden="true"></i> Favoritos</button>
-          <button type="button" role="tab" aria-selected="false" class="tab-btn" onclick="switchTabProfile('listas', this)"><i class="fa-solid fa-list" aria-hidden="true"></i> Minhas listas</button>
+          <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-aba="historico" onclick="switchTabProfile('historico', this)"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Histórico</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-aba="favoritos" onclick="switchTabProfile('favoritos', this)"><i class="fa-solid fa-heart" aria-hidden="true"></i> Favoritos</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-aba="listas" onclick="switchTabProfile('listas', this)"><i class="fa-solid fa-list" aria-hidden="true"></i> Minhas listas</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-aba="conta" onclick="switchTabProfile('conta', this)"><i class="fa-solid fa-gear" aria-hidden="true"></i> Conta</button>
         </div>
 
         <div id="profileHistorico" class="profile-tab-content active">
@@ -472,6 +492,43 @@
         <div id="profileListas" class="profile-tab-content">
           <div id="listasContainer" class="listas-grid" role="list"></div>
         </div>
+        <div id="profileConta" class="profile-tab-content">
+          <div class="account-grid">
+            <section class="account-card" aria-labelledby="contaPreferencias">
+              <h3 id="contaPreferencias"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Preferências</h3>
+              <p class="account-hint">Ajustes aplicados a este dispositivo e à sua conta.</p>
+              <div class="account-actions">
+                <button type="button" class="btn-secondary full-width" onclick="alternarTema()"><i class="fa-solid fa-moon" aria-hidden="true"></i> Alternar tema claro/escuro</button>
+                <button type="button" class="btn-secondary full-width" onclick="mostrarBannerCookies()"><i class="fa-solid fa-shield" aria-hidden="true"></i> Revisar preferência de cookies</button>
+                <button type="button" class="btn-secondary full-width" onclick="abrirConfigPerfil()"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar nome, avatar e bio</button>
+              </div>
+            </section>
+            <section class="account-card" aria-labelledby="contaSeguranca">
+              <h3 id="contaSeguranca"><i class="fa-solid fa-lock" aria-hidden="true"></i> Segurança</h3>
+              <p class="account-hint">A senha nunca é exibida aqui. A redefinição é feita por e-mail.</p>
+              <div class="account-actions">
+                <button type="button" class="btn-secondary full-width" onclick="abrirRecuperacaoSenha()"><i class="fa-solid fa-key" aria-hidden="true"></i> Redefinir senha por e-mail</button>
+                <button type="button" class="btn-secondary full-width" onclick="exportarDadosUsuario()"><i class="fa-solid fa-download" aria-hidden="true"></i> Exportar meus dados</button>
+              </div>
+            </section>
+            <section class="account-card" aria-labelledby="contaPrivacidade">
+              <h3 id="contaPrivacidade"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Privacidade</h3>
+              <p class="account-hint">Seus dados de leitura ficam vinculados apenas à sua conta.</p>
+              <div class="account-actions">
+                <a class="btn-secondary full-width" href="/privacidade"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Política de Privacidade</a>
+                <button type="button" class="btn-secondary full-width" onclick="limparHistorico()"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Apagar histórico de leitura</button>
+              </div>
+            </section>
+            <section class="account-card account-card--danger" aria-labelledby="contaEncerrar">
+              <h3 id="contaEncerrar"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Encerrar conta</h3>
+              <p class="account-hint">A exclusão remove perfil, histórico e favoritos de forma definitiva. Pedidos são atendidos pelo canal de contato.</p>
+              <div class="account-actions">
+                <a class="btn-danger full-width" href="/contato"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Solicitar exclusão da conta</a>
+                <button type="button" class="btn-secondary full-width" onclick="fazerLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Sair neste dispositivo</button>
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -481,35 +538,37 @@
   <div class="footer-content">
     <div class="footer-brand">
       <span class="logo-text">Solitude<span class="highlight">Scan</span></span>
-      <p>Leitura de manhwas, mangás e manhuás com organização profissional.</p>
+      <p>Leitura de manhwas, mangás e manhuás com organização profissional. Acompanhe suas obras, salve seu progresso e leia de onde parou.</p>
       <div class="footer-social">
         <a href="https://discord.gg/fX3wUZBvk" target="_blank" rel="noopener noreferrer" aria-label="Discord (abre em nova aba)"><i class="fa-brands fa-discord" aria-hidden="true"></i></a>
       </div>
     </div>
-    <div class="footer-col">
-      <h4>Explorar</h4>
-      <a href="#" onclick="switchTab('tab-home'); return false;">Início</a>
-      <a href="#" onclick="focarCatalogo(); return false;">Catálogo</a>
-      <a href="#" onclick="switchTab('tab-vip'); return false;">Planos VIP</a>
-      <a href="#" onclick="switchTab('tab-profile'); return false;">Meu perfil</a>
-    </div>
-    <div class="footer-col">
-      <h4>Legal</h4>
-      <a href="/termos">Termos de Uso</a>
-      <a href="/privacidade">Política de Privacidade</a>
-      <a href="/privacidade#cookies">Cookies</a>
-      <a href="/termos#reembolso">Reembolso</a>
-    </div>
-    <div class="footer-col">
-      <h4>Suporte</h4>
-      <a href="/contato">Contato</a>
-      <a href="/denuncia">Canal de Denúncia</a>
-      <a href="/termos#dmca">Direitos autorais</a>
+    <div class="footer-links">
+      <div class="footer-col">
+        <h4>Explorar</h4>
+        <a href="#" onclick="switchTab('tab-home'); return false;">Início</a>
+        <a href="#" onclick="focarCatalogo(); return false;">Catálogo</a>
+        <a href="#" onclick="switchTab('tab-vip'); return false;">Planos VIP</a>
+        <a href="#" onclick="switchTab('tab-profile'); return false;">Meu perfil</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="/termos">Termos de Uso</a>
+        <a href="/privacidade">Política de Privacidade</a>
+        <a href="/privacidade#cookies">Cookies</a>
+        <a href="/termos#reembolso">Reembolso</a>
+      </div>
+      <div class="footer-col">
+        <h4>Suporte</h4>
+        <a href="/contato">Contato</a>
+        <a href="/denuncia">Canal de Denúncia</a>
+        <a href="/termos#dmca">Direitos autorais</a>
+      </div>
     </div>
   </div>
   <div class="footer-bottom">
     <p>&copy; 2026 SolitudeScan. Todos os direitos reservados.</p>
-    <p>As obras são publicadas por seus respectivos autores e tradutores. SolitudeScan não reivindica direitos sobre elas.</p>
+    <p>As obras são publicadas por seus respectivos autores e tradutores. O SolitudeScan não reivindica direitos sobre elas.</p>
   </div>
 </footer>
 
