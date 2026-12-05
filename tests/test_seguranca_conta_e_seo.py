@@ -223,8 +223,12 @@ def test_leitor_sanitiza_paginas_e_mantem_atalhos():
     js = _texto("script.js")
     assert "function prepararImagensLeitor" in js
     assert "function iniciarAtalhosTecladoLeitor" in js
+    # As páginas nunca usam image_url cru: passam por URL assinada + sanitização.
     trecho = js.split("async function carregarPaginasCapitulo", 1)[1][:2000]
-    assert "sanitizarUrlImagem" in trecho
+    assert "criarUrlAssinadaPagina" in trecho
+    assinada = js.split("async function criarUrlAssinadaPagina", 1)[1][:900]
+    assert "createSignedUrl" in assinada
+    assert "sanitizarUrlImagem" in assinada
 
 
 def test_leitor_tem_navegacao_entre_capitulos():
