@@ -39,7 +39,7 @@ const AppState = {
   usuario: {
     logado: false, id: null, nome: "LeitorSolitude", email: "",
     foto: PLACEHOLDERS.AVATAR_SVG, telefone: "",
-    isVip: false, isAdmin: false, planoVip: null, vipExpiraEm: null,
+    isVip: false, isAdmin: false, papel: 'leitor', planoVip: null, vipExpiraEm: null,
     favoritos: lerLocal('solitude_favoritos', []),
     historico: lerLocal('solitude_historico', [])
   },
@@ -782,6 +782,36 @@ async function verificarSessaoSupabase() {
   } catch (e) {}
 }
 
+/* Papéis do produto: ADM TOTAL (dono), ADM (equipe editorial), COOPERADOR e LEITOR. */
+function ehAdmTotal() { return !!AppState.usuario.isAdmin; }
+function ehEquipe() {
+  return ehAdmTotal() || AppState.usuario.papel === 'adm' || AppState.usuario.papel === 'cooperador';
+}
+function rotuloPapel() {
+  const u = AppState.usuario;
+  if (!u.logado) return 'Leitor';
+  if (ehAdmTotal()) return 'ADM TOTAL';
+  if (u.papel === 'adm') return 'ADM';
+  if (u.papel === 'cooperador') return 'Cooperador';
+  return 'Leitor';
+}
+
+async function definirPapelUsuario(userId) {
+  const u = AppState.usuario;
+  if (u.isAdmin) { u.papel = 'adm_total'; return; }
+  u.papel = 'leitor';
+  if (!AppState.supabase || !userId) return;
+  try {
+    const { data } = await AppState.supabase
+      .from('staff_permissions')
+      .select('role')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (data && data.role === 'admin') u.papel = 'adm';
+    else if (data && data.role === 'cooperador') u.papel = 'cooperador';
+  } catch (e) { u.papel = 'leitor'; }
+}
+
 async function carregarPerfilRemoto(userId) {
   if (!AppState.supabase) return;
   try {
@@ -792,6 +822,7 @@ async function carregarPerfilRemoto(userId) {
       .maybeSingle();
     if (!data) return;
     AppState.usuario.isAdmin = !!data.is_admin;
+    await definirPapelUsuario(userId);
     if (data.display_name || data.username) AppState.usuario.nome = data.display_name || data.username;
     if (data.avatar_url) AppState.usuario.foto = data.avatar_url;
     AppState.usuario.planoVip = data.vip_plan || null;
@@ -813,7 +844,7 @@ function renderizarGeneros() {
   if (!grid) return;
   const contagem = new Map();
   (AppState.catalogo.obrasRemotas || []).forEach(obra => {
-    if (obra.adulto && !AppState.usuario.isAdmin) return;
+    if (obra.adulto && !ehEquipe()) return;
     (obra.generos || []).forEach(genero => contagem.set(genero, (contagem.get(genero) || 0) + 1));
   });
   const lista = [...contagem.entries()]
@@ -925,8 +956,8 @@ function renderizarMinhaAssinatura() {
   }
   const dias = calcularDiasRestantes();
   const ativo = u.isVip && dias > 0;
-  const plano = u.isAdmin ? 'Administrador' : (u.planoVip || (ativo ? 'VIP' : 'Plano Gratuito'));
-  const status = u.isAdmin ? 'Acesso administrativo' : (ativo ? 'Ativo' : (u.isVip ? 'Expirado' : 'Gratuito'));
+  const plano = ehEquipe() ? rotuloPapel() : (u.planoVip || (ativo ? 'VIP' : 'Plano Gratuito'));
+  const status = ehEquipe() ? 'Acesso administrativo' : (ativo ? 'Ativo' : (u.isVip ? 'Expirado' : 'Gratuito'));
   const validoAte = ativo && u.vipExpiraEm
     ? new Date(u.vipExpiraEm).toLocaleDateString('pt-BR') + ' (' + dias + (dias === 1 ? ' dia' : ' dias') + ')'
     : '—';
@@ -942,7 +973,7 @@ function renderizarMinhaAssinatura() {
 }
 
 function atualizarVisibilidadeAdmin() {
-  const logadoAdmin = AppState.usuario.logado && AppState.usuario.isAdmin;
+  const logadoAdmin = AppState.usuario.logado && ehEquipe();
   ['btnAdminNav', 'btnAdminNavDesktop'].forEach(id => {
     const btn = document.getElementById(id);
     if (!btn) return;
@@ -1041,9 +1072,12 @@ function atualizarDisplayVip() {
   const plano = u.planoVip || 'VIP';
   let texto, fundo;
 
-  if (u.isAdmin) {
-    texto = 'Administrador';
+  if (ehAdmTotal()) {
+    texto = 'ADM TOTAL';
     fundo = 'var(--admin)';
+  } else if (u.papel === 'adm' || u.papel === 'cooperador') {
+    texto = u.papel === 'adm' ? 'ADM' : 'Cooperador';
+    fundo = 'linear-gradient(135deg, #6366f1, #4338ca)';
   } else if (!u.isVip || dias <= 0) {
     texto = u.isVip ? 'VIP Expirado' : 'Plano Gratuito';
     fundo = u.isVip ? 'var(--erro)' : 'var(--texto-claro)';
@@ -1389,7 +1423,7 @@ function filtrarPorOrdem(ordem) {
 }
 
 function obrasVisiveis() {
-  return (AppState.catalogo.obrasRemotas || []).filter(o => !o.adulto || AppState.usuario.isAdmin);
+  return (AppState.catalogo.obrasRemotas || []).filter(o => !o.adulto || ehEquipe());
 }
 
 function renderizarUltimasAtualizacoes() {
@@ -1689,7 +1723,7 @@ async function abrirLeitor(capituloIndex = 0) {
     mostrarToast('Capítulo não encontrado.', 'erro');
     return;
   }
-  if (capitulo.vipOnly && !AppState.usuario.isVip && !AppState.usuario.isAdmin) {
+  if (capitulo.vipOnly && !AppState.usuario.isVip && !ehEquipe()) {
     mostrarToast('Este capítulo é exclusivo para membros VIP. Assine para acessar.', 'alerta', 6000);
     abrirModalVip();
     return;
@@ -2273,7 +2307,7 @@ function ativarSincronizacaoSessao() {
     AppState.supabase.auth.onAuthStateChange((evento, sessao) => {
       if (evento === 'SIGNED_OUT') {
         if (!AppState.usuario.logado) return;
-        Object.assign(AppState.usuario, { logado: false, id: null, isAdmin: false, isVip: false, planoVip: null, vipExpiraEm: null });
+        Object.assign(AppState.usuario, { logado: false, id: null, isAdmin: false, papel: 'leitor', isVip: false, planoVip: null, vipExpiraEm: null });
         pararTempoRealNotificacoes();
         atualizarPerfilTela();
         atualizarVisibilidadeAdmin();
@@ -3170,8 +3204,8 @@ async function concluirPagamentoPix() {
 }
 
 function abrirPainelAdmin() {
-  if (!AppState.usuario.isAdmin) {
-    mostrarToast('Acesso negado. Apenas administradores.', 'erro');
+  if (!ehEquipe()) {
+    mostrarToast('Acesso negado. Apenas administradores e equipe editorial.', 'erro');
     return;
   }
   toggleModal('adminModal', true);
