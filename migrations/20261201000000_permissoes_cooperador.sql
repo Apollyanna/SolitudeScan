@@ -196,15 +196,9 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- Estatísticas: cooperador sem pode_ver_estatisticas não lê a view agregada
--- (aplicado apenas se a view/função existir no projeto)
+-- NOTA SOBRE ESTATÍSTICAS
+-- pode_ver_estatisticas é aplicado na interface (o painel do cooperador só
+-- consulta métricas quando a permissão está ativa). O acesso aos dados brutos
+-- continua limitado pelas políticas já existentes em cada tabela, portanto a
+-- permissão não abre nenhuma leitura nova no banco.
 -- ---------------------------------------------------------------------------
-do $$
-begin
-  if exists (select 1 from information_schema.views
-             where table_schema = 'public' and table_name = 'estatisticas_obras') then
-    execute 'revoke select on public.estatisticas_obras from authenticated';
-    execute 'grant select on public.estatisticas_obras to authenticated';
-    raise notice 'view estatisticas_obras encontrada: filtro aplicado na interface (pode_ver_estatisticas)';
-  end if;
-end $$;
