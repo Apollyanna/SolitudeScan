@@ -163,6 +163,41 @@
   align-items: center;
 }
 
+.plat-perms {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 8px 18px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.plat-perms__titulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--plat-muted, #a1a1aa);
+}
+
+.plat-perm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--plat-text, #e4e4e7);
+  cursor: pointer;
+}
+
+.plat-perm input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--plat-pink, #ec4899);
+  cursor: pointer;
+}
+
 .plat-btn {
   display: inline-flex;
   align-items: center;
