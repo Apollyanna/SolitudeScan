@@ -507,10 +507,22 @@
             </section>
             <section class="account-card" aria-labelledby="contaSeguranca">
               <h3 id="contaSeguranca"><i class="fa-solid fa-lock" aria-hidden="true"></i> Segurança</h3>
-              <p class="account-hint">A senha nunca é exibida aqui. A redefinição é feita por e-mail.</p>
+              <p class="account-hint">A senha nunca é exibida aqui. A redefinição e a troca de e-mail são confirmadas por link.</p>
               <div class="account-actions">
                 <button type="button" class="btn-secondary full-width" onclick="abrirRecuperacaoSenha()"><i class="fa-solid fa-key" aria-hidden="true"></i> Redefinir senha por e-mail</button>
+                <button type="button" class="btn-secondary full-width" onclick="abrirAlteracaoEmail()"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Alterar e-mail da conta</button>
+                <button type="button" class="btn-secondary full-width" onclick="encerrarSessoesOutrosDispositivos()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Encerrar sessões em outros dispositivos</button>
                 <button type="button" class="btn-secondary full-width" onclick="exportarDadosUsuario()"><i class="fa-solid fa-download" aria-hidden="true"></i> Exportar meus dados</button>
+              </div>
+            </section>
+            <section class="account-card account-card--wide" aria-labelledby="contaLogSeguranca">
+              <h3 id="contaLogSeguranca"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Log de segurança</h3>
+              <p class="account-hint">Últimos eventos registrados na sua conta. Nenhum dado sensível é exibido.</p>
+              <ul id="logSegurancaContainer" class="security-log" aria-live="polite">
+                <li class="empty-hint">Entre na sua conta para ver o histórico de segurança.</li>
+              </ul>
+              <div class="account-actions">
+                <button type="button" class="btn-secondary full-width" onclick="carregarLogSeguranca(true)"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Atualizar log</button>
               </div>
             </section>
             <section class="account-card" aria-labelledby="contaPrivacidade">
@@ -523,9 +535,10 @@
             </section>
             <section class="account-card account-card--danger" aria-labelledby="contaEncerrar">
               <h3 id="contaEncerrar"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Encerrar conta</h3>
-              <p class="account-hint">A exclusão remove perfil, histórico e favoritos de forma definitiva. Pedidos são atendidos pelo canal de contato.</p>
+              <p class="account-hint">A exclusão remove perfil, histórico e favoritos de forma definitiva. O pedido fica registrado na sua conta e é atendido em até 30 dias.</p>
               <div class="account-actions">
-                <a class="btn-danger full-width" href="/contato"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Solicitar exclusão da conta</a>
+                <button type="button" class="btn-danger full-width" onclick="solicitarExclusaoConta()"><i class="fa-solid fa-trash" aria-hidden="true"></i> Solicitar exclusão da conta</button>
+                <a class="btn-secondary full-width" href="/contato"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Falar com o suporte</a>
                 <button type="button" class="btn-secondary full-width" onclick="fazerLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Sair neste dispositivo</button>
               </div>
             </section>
@@ -647,6 +660,22 @@
       </div>
       <div class="form-group"><label for="novaSenhaConf">Confirmar nova senha</label><input type="password" id="novaSenhaConf" required autocomplete="new-password" minlength="8"></div>
       <button type="submit" class="btn-primary full-width">Salvar nova senha</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="emailModal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="emailModalTitle"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Alterar e-mail</h3>
+      <button type="button" class="close-btn" onclick="toggleModal('emailModal')" aria-label="Fechar modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <form id="emailForm" onsubmit="executarAlteracaoEmail(event)" class="modal-form">
+      <p class="modal-footer-text" id="emailAtualHint" style="text-align:left;"></p>
+      <label for="novoEmail">Novo e-mail</label>
+      <input type="email" id="novoEmail" required autocomplete="email" maxlength="254" placeholder="novo@exemplo.com">
+      <p class="modal-footer-text" style="text-align:left;">A troca só é concluída após a confirmação nos dois endereços (novo e atual). O e-mail atual continua válido até lá.</p>
+      <button type="submit" class="btn-primary full-width"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Enviar confirmação</button>
     </form>
   </div>
 </div>
@@ -779,6 +808,7 @@
         <button type="button" role="tab" class="admin-tab-btn" data-tab="usuarios" onclick="trocarAbaAdmin('usuarios')">Usuários</button>
         <button type="button" role="tab" class="admin-tab-btn" data-tab="pagamentos" onclick="trocarAbaAdmin('pagamentos')">Pagamentos</button>
         <button type="button" role="tab" class="admin-tab-btn" data-tab="denuncias" onclick="trocarAbaAdmin('denuncias')">Denúncias</button>
+        <button type="button" role="tab" class="admin-tab-btn" data-tab="equipes" onclick="trocarAbaAdmin('equipes')">Equipes</button>
       </div>
       <div id="adminTabObras" class="admin-tab-content active">
         <button type="button" class="btn-primary" onclick="abrirFormularioObra()"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nova Obra</button>
@@ -788,6 +818,14 @@
       <div id="adminTabUsuarios" class="admin-tab-content"><div id="adminUsuariosLista"></div></div>
       <div id="adminTabPagamentos" class="admin-tab-content"><div id="adminPagamentosLista"></div></div>
       <div id="adminTabDenuncias" class="admin-tab-content"><div id="adminDenunciasLista"></div></div>
+      <div id="adminTabEquipes" class="admin-tab-content">
+        <form id="equipeForm" class="admin-form-inline" onsubmit="criarEquipeAdmin(event)">
+          <input id="equipeNome" required minlength="2" maxlength="80" placeholder="Nome da equipe" aria-label="Nome da equipe">
+          <input id="equipeDescricao" maxlength="200" placeholder="Descrição (opcional)" aria-label="Descrição da equipe">
+          <button type="submit" class="btn-primary small"><i class="fa-solid fa-plus" aria-hidden="true"></i> Criar equipe</button>
+        </form>
+        <div id="adminEquipesLista"></div>
+      </div>
     </div>
   </div>
 </div>
