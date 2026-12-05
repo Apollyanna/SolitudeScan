@@ -1,0 +1,599 @@
+/* ============================================================================
+   SOLITUDESCAN — CAMADA DE EFEITOS v1
+   Depende dos tokens de style.css (--primaria, --fundo, --texto, --r-*).
+   Ordem: tokens > revelação > cards > 3D > líquido > vidro > diagonal
+          > cinema > spotlight > hero > mobile > redução de movimento.
+
+   REGRA DE SEGURANÇA: nada aqui pode esconder conteúdo de forma permanente.
+   As regras de ocultação vivem sob html.fx-ready, classe que só o efeitos.js
+   adiciona depois de inicializar. Sem JS, o site aparece inteiro e estático.
+   ========================================================================== */
+
+:root {
+  --fx-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fx-dur: 0.62s;
+  --fx-dist: 24px;
+  --fx-glass-bg: rgba(22, 17, 28, 0.58);
+  --fx-glass-borda: rgba(255, 255, 255, 0.10);
+  --fx-glass-luz: rgba(255, 255, 255, 0.16);
+  --fx-profundidade: 0 28px 60px -28px rgba(0, 0, 0, 0.88);
+  --fx-brilho: 0 18px 46px -26px rgba(var(--primaria-rgb), 0.55);
+}
+
+/* ---------------------------------------------------------------------------
+   1. REVELAÇÃO AO SCROLL
+   --------------------------------------------------------------------------- */
+.fx-ready .fx-reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--fx-dist), 0) scale(0.986);
+  filter: blur(5px);
+  transition:
+    opacity var(--fx-dur) var(--fx-ease-out),
+    transform var(--fx-dur) var(--fx-ease-out),
+    filter var(--fx-dur) var(--fx-ease-out);
+  transition-delay: var(--fx-delay, 0ms);
+}
+.fx-ready .fx-reveal.fx-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* Variantes discretas: cada seção recebe no máximo uma. */
+.fx-ready .fx-reveal--esq { transform: translate3d(calc(var(--fx-dist) * -1), 0, 0); }
+.fx-ready .fx-reveal--dir { transform: translate3d(var(--fx-dist), 0, 0); }
+.fx-ready .fx-reveal--zoom { transform: scale(0.94); }
+.fx-ready .fx-reveal--mascara {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  clip-path: inset(0 0 100% 0 round 12px);
+  transition: clip-path 0.9s var(--fx-ease-out);
+  transition-delay: var(--fx-delay, 0ms);
+}
+.fx-ready .fx-reveal--mascara.fx-in { clip-path: inset(0 0 0 0 round 12px); }
+
+/* Título de seção: a linha de destaque cresce junto com a revelação. */
+.fx-titulo { position: relative; }
+.fx-ready .fx-titulo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 2px;
+  width: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--primaria), rgba(var(--primaria-rgb), 0));
+  transition: width 0.9s var(--fx-ease-out) 0.15s;
+}
+.fx-ready .fx-titulo.fx-in::after { width: min(64px, 40%); }
+
+/* ---------------------------------------------------------------------------
+   2. CARDS MINIMALISTAS
+   Superfícies limpas, hierarquia clara, um único ponto de cor.
+   --------------------------------------------------------------------------- */
+.manga-card {
+  position: relative;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, #141019 0%, #100c15 100%);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  overflow: hidden;
+  transform:
+    perspective(900px)
+    rotateX(var(--fx-rx, 0deg))
+    rotateY(var(--fx-ry, 0deg))
+    translate3d(0, var(--fx-ty, 0px), 0);
+  transition:
+    transform 0.45s var(--fx-ease-out),
+    border-color 0.4s ease,
+    box-shadow 0.45s ease;
+  will-change: transform;
+}
+.manga-card:hover,
+.manga-card:focus-visible {
+  --fx-ty: -6px;
+  border-color: rgba(var(--primaria-rgb), 0.40);
+  box-shadow: 0 26px 44px -28px rgba(0, 0, 0, 0.95), var(--fx-brilho);
+}
+.manga-card:focus-visible { outline: 2px solid var(--rosa-claro); outline-offset: 3px; }
+
+.manga-cover {
+  position: relative;
+  overflow: hidden;
+  background: #0b0810;
+  aspect-ratio: 2 / 3;
+}
+.manga-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transition: transform 0.7s var(--fx-ease-out), filter 0.5s ease;
+}
+.manga-card:hover .manga-cover img,
+.manga-card:focus-visible .manga-cover img {
+  transform: scale(1.055);
+  filter: saturate(1.06) contrast(1.02);
+}
+
+/* Sobreposição de leitura: garante contraste do texto sobre a capa. */
+.manga-cover .manga-overlay {
+  background: linear-gradient(180deg, rgba(8, 6, 12, 0) 42%, rgba(8, 6, 12, 0.82) 100%);
+  z-index: 2;
+}
+.manga-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+.manga-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--fs-md);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+.manga-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.manga-meta .genre-tag,
+.manga-meta .manga-status {
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+}
+
+/* Selo e contadores: sem excesso de ornamentos. */
+.manga-cover .exclusive-badge,
+.manga-cover .adult-badge {
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(6px);
+}
+
+/* ---------------------------------------------------------------------------
+   3. PROFUNDIDADE 3D (tilt + reflexo)
+   --------------------------------------------------------------------------- */
+.fx-tilt { transform-style: preserve-3d; }
+.fx-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--fx-gx, 50%) var(--fx-gy, 0%),
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.04) 42%,
+    transparent 68%
+  );
+  transition: opacity 0.35s ease;
+  mix-blend-mode: screen;
+}
+.fx-tilt.fx-live .fx-glare { opacity: 1; }
+
+.fx-tilt .fx-camada-3d {
+  transition: transform 0.45s var(--fx-ease-out);
+  transform: translateZ(0);
+}
+.fx-tilt.fx-live .fx-camada-3d { transform: translateZ(22px); }
+
+/* ---------------------------------------------------------------------------
+   4. EFEITO LÍQUIDO
+   Blobs de gradiente com bordas orgânicas; a luz acompanha o cursor.
+   --------------------------------------------------------------------------- */
+.fx-liquid {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.fx-liquid .fx-liquid-fluxo {
+  position: absolute;
+  inset: -40%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  filter: blur(10px);
+  background:
+    radial-gradient(40% 60% at 20% 30%, rgba(255, 255, 255, 0.22), transparent 60%),
+    radial-gradient(38% 58% at 78% 68%, rgba(var(--primaria-rgb), 0.55), transparent 62%);
+  animation: fx-liquido 9s ease-in-out infinite alternate;
+  transition: opacity 0.4s ease;
+}
+.fx-liquid:hover .fx-liquid-fluxo,
+.fx-liquid:focus-visible .fx-liquid-fluxo { opacity: 0.85; }
+
+.fx-liquid .fx-liquid-luz {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    120px circle at var(--fx-lx, 50%) var(--fx-ly, 50%),
+    rgba(255, 255, 255, 0.32),
+    transparent 70%
+  );
+  transition: opacity 0.3s ease;
+}
+.fx-liquid:hover .fx-liquid-luz { opacity: 1; }
+
+.fx-liquid > :not(.fx-liquid-fluxo):not(.fx-liquid-luz) { position: relative; z-index: 1; }
+
+@keyframes fx-liquido {
+  0%   { border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%; transform: rotate(0deg) scale(1); }
+  50%  { border-radius: 58% 42% 44% 56% / 44% 58% 42% 56%; transform: rotate(9deg) scale(1.06); }
+  100% { border-radius: 42% 58% 52% 48% / 58% 46% 54% 42%; transform: rotate(-7deg) scale(1.02); }
+}
+
+/* ---------------------------------------------------------------------------
+   5. PREÇO EM VIDRO (GLASSMORPHISM)
+   Fundo escuro preservado; translucidez, reflexo especular e brilho de borda.
+   --------------------------------------------------------------------------- */
+.vip-plans-grid .vip-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.022) 38%, rgba(var(--primaria-rgb), 0.06) 100%),
+    var(--fx-glass-bg);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--fx-glass-borda);
+  border-radius: var(--r-lg);
+  box-shadow:
+    0 24px 54px -30px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  transform:
+    perspective(1000px)
+    rotateX(var(--fx-rx, 0deg))
+    rotateY(var(--fx-ry, 0deg))
+    translate3d(0, var(--fx-ty, 0px), 0);
+  transition: transform 0.5s var(--fx-ease-out), box-shadow 0.5s ease, border-color 0.4s ease;
+}
+
+/* Reflexo especular no topo do vidro. */
+.vip-plans-grid .vip-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.vip-plans-grid .vip-card:hover {
+  --fx-ty: -4px;
+  border-color: rgba(var(--primaria-rgb), 0.45);
+  box-shadow:
+    0 30px 64px -30px rgba(0, 0, 0, 0.95),
+    var(--fx-brilho),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.vip-plans-grid .vip-card.featured {
+  background:
+    linear-gradient(158deg, rgba(var(--primaria-rgb), 0.20) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(var(--primaria-rgb), 0.10) 100%),
+    var(--fx-glass-bg);
+  border-color: rgba(var(--primaria-rgb), 0.55);
+  box-shadow:
+    0 30px 70px -32px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(var(--primaria-rgb), 0.18),
+    0 22px 60px -34px rgba(var(--primaria-rgb), 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Placa de vidro do valor. */
+.vip-card .price {
+  align-items: baseline;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  text-shadow: 0 2px 14px rgba(var(--primaria-rgb), 0.35);
+}
+.vip-card.featured .price {
+  background: linear-gradient(160deg, rgba(var(--primaria-rgb), 0.22), rgba(255, 255, 255, 0.04));
+  border-color: rgba(var(--primaria-rgb), 0.35);
+}
+.vip-card .price span,
+.vip-card .price small { opacity: 0.75; }
+
+/* Sem suporte a backdrop-filter: superfície opaca equivalente. */
+@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .vip-plans-grid .vip-card { background: linear-gradient(160deg, #1b1524, #131019); }
+  .vip-card .price { background: #1d1727; }
+}
+
+/* ---------------------------------------------------------------------------
+   6. SCROLL DIAGONAL + ORNAMENTOS DE PROFUNDIDADE
+   --------------------------------------------------------------------------- */
+[data-fx-diag] {
+  transform: translate3d(var(--fx-diagx, 0px), var(--fx-diagy, 0px), 0);
+  will-change: transform;
+}
+
+#heroBannerSection,
+.vip-hero { position: relative; isolation: isolate; }
+
+.fx-orb {
+  position: absolute;
+  z-index: 0;
+  width: clamp(180px, 34vw, 420px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(60px);
+  opacity: 0.5;
+  background: radial-gradient(circle, rgba(var(--primaria-rgb), 0.5), rgba(var(--primaria-rgb), 0) 68%);
+  transform: translate3d(var(--fx-diagx, 0px), var(--fx-diagy, 0px), 0);
+}
+.fx-orb--a { top: -14%; right: -8%; }
+.fx-orb--b {
+  bottom: -22%;
+  left: -10%;
+  width: clamp(140px, 24vw, 300px);
+  opacity: 0.35;
+  background: radial-gradient(circle, rgba(190, 24, 93, 0.55), rgba(190, 24, 93, 0) 70%);
+}
+
+/* ---------------------------------------------------------------------------
+   7. VÍDEO / BANNER EXPANSIVO (cinema)
+   --------------------------------------------------------------------------- */
+.fx-expand-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 9, 17, 0.55);
+  color: #fff;
+  font-size: 0.82rem;
+  cursor: pointer;
+  opacity: 0;
+  backdrop-filter: blur(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+}
+.hero-slide:hover .fx-expand-btn,
+.fx-expand-btn:focus-visible { opacity: 1; }
+.fx-expand-btn:hover,
+.fx-expand-btn:focus-visible {
+  border-color: rgba(var(--primaria-rgb), 0.7);
+  background: rgba(var(--primaria-rgb), 0.28);
+  transform: scale(1.06);
+}
+.fx-expand-btn:focus-visible { outline: 2px solid var(--rosa-claro); outline-offset: 2px; }
+
+.fx-cinema {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 3vw, 40px);
+  background: rgba(5, 4, 8, 0.94);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity 0.4s var(--fx-ease-out);
+}
+.fx-cinema.fx-cinema-aberto { opacity: 1; }
+
+.fx-cinema-midia {
+  position: relative;
+  max-width: min(1180px, 96vw);
+  max-height: 84vh;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(var(--primaria-rgb), 0.25);
+  transform: scale(0.9);
+  opacity: 0;
+  transition: transform 0.55s var(--fx-ease-out), opacity 0.4s ease;
+}
+.fx-cinema-aberto .fx-cinema-midia { transform: scale(1); opacity: 1; }
+.fx-cinema-midia img,
+.fx-cinema-midia video {
+  display: block;
+  max-width: 100%;
+  max-height: 84vh;
+  object-fit: contain;
+  background: #08060c;
+}
+
+/* Faixas cinematográficas. */
+.fx-cinema::before,
+.fx-cinema::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6vh;
+  background: #050408;
+  pointer-events: none;
+  z-index: 2;
+}
+.fx-cinema::before { top: 0; }
+.fx-cinema::after { bottom: 0; }
+
+.fx-cinema-fechar {
+  position: absolute;
+  top: max(14px, 2vh);
+  right: max(14px, 2vw);
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(20, 16, 25, 0.7);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+.fx-cinema-fechar:hover,
+.fx-cinema-fechar:focus-visible {
+  background: rgba(var(--primaria-rgb), 0.35);
+  border-color: rgba(var(--primaria-rgb), 0.8);
+  transform: rotate(90deg);
+}
+.fx-cinema-fechar:focus-visible { outline: 2px solid var(--rosa-claro); outline-offset: 2px; }
+
+body.fx-trava-scroll { overflow: hidden; }
+
+/* ---------------------------------------------------------------------------
+   8. REVELAÇÃO PELO MOUSE (spotlight)
+   --------------------------------------------------------------------------- */
+[data-fx-spot] { position: relative; isolation: isolate; }
+.fx-spot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  background: radial-gradient(
+    360px circle at var(--fx-mx, 50%) var(--fx-my, 0%),
+    rgba(var(--primaria-rgb), 0.16),
+    rgba(var(--primaria-rgb), 0.05) 42%,
+    transparent 72%
+  );
+}
+[data-fx-spot]:hover .fx-spot { opacity: 1; }
+
+/* ---------------------------------------------------------------------------
+   9. HERO CINEMATOGRÁFICO
+   --------------------------------------------------------------------------- */
+.hero-slide { overflow: hidden; }
+.hero-slide .hero-bg {
+  transform: scale(1.06) translate3d(var(--fx-diagx, 0px), var(--fx-diagy, 0px), 0);
+  transition: transform 1.1s var(--fx-ease-out);
+  will-change: transform;
+}
+.hero-slide.active .hero-bg { transform: scale(1.11) translate3d(var(--fx-diagx, 0px), var(--fx-diagy, 0px), 0); }
+
+.hero-slide .hero-overlay {
+  background:
+    linear-gradient(180deg, rgba(8, 6, 12, 0.15) 0%, rgba(8, 6, 12, 0.55) 52%, rgba(8, 6, 12, 0.96) 100%),
+    linear-gradient(90deg, rgba(8, 6, 12, 0.92) 0%, rgba(8, 6, 12, 0.25) 62%, rgba(8, 6, 12, 0.6) 100%);
+}
+
+.hero-slide.active .hero-content > * {
+  animation: fx-subir 0.85s var(--fx-ease-out) both;
+}
+.hero-slide.active .hero-content > *:nth-child(1) { animation-delay: 0.02s; }
+.hero-slide.active .hero-content > *:nth-child(2) { animation-delay: 0.10s; }
+.hero-slide.active .hero-content > *:nth-child(3) { animation-delay: 0.18s; }
+.hero-slide.active .hero-content > *:nth-child(4) { animation-delay: 0.26s; }
+.hero-slide.active .hero-content > *:nth-child(5) { animation-delay: 0.34s; }
+
+@keyframes fx-subir {
+  from { opacity: 0; transform: translate3d(0, 20px, 0); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   10. MOBILE E TOQUE
+   Efeitos que dependem de mouse ganham equivalente automático ou são reduzidos.
+   --------------------------------------------------------------------------- */
+@media (max-width: 860px) {
+  :root { --fx-dist: 16px; --fx-dur: 0.5s; }
+
+  .vip-plans-grid .vip-card {
+    backdrop-filter: blur(9px) saturate(130%);
+    -webkit-backdrop-filter: blur(9px) saturate(130%);
+  }
+  .manga-card,
+  .vip-plans-grid .vip-card { will-change: auto; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  /* Sem mouse: nada de tilt preso no último toque. */
+  .manga-card,
+  .vip-plans-grid .vip-card {
+    transform: translate3d(0, 0, 0);
+    will-change: auto;
+  }
+  .fx-glare { display: none; }
+
+  /* O spotlight vira um brilho que percorre a superfície sozinho. */
+  [data-fx-spot] .fx-spot {
+    opacity: 0.7;
+    background: radial-gradient(
+      300px circle at 50% 50%,
+      rgba(var(--primaria-rgb), 0.16),
+      transparent 70%
+    );
+    animation: fx-deriva 14s ease-in-out infinite alternate;
+  }
+  .fx-expand-btn { opacity: 0.85; }
+}
+
+@keyframes fx-deriva {
+  from { transform: translate3d(-18%, -10%, 0) scale(1); }
+  to   { transform: translate3d(18%, 10%, 0) scale(1.12); }
+}
+
+/* ---------------------------------------------------------------------------
+   11. REDUÇÃO DE MOVIMENTO
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .fx-reveal,
+  .fx-reveal--mascara {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+  .manga-card,
+  .vip-plans-grid .vip-card,
+  [data-fx-diag],
+  .fx-orb,
+  .hero-slide .hero-bg,
+  .hero-slide.active .hero-bg {
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .hero-slide.active .hero-content > * { animation: none !important; }
+  .fx-glare,
+  .fx-spot,
+  .fx-liquid-fluxo,
+  .fx-liquid-luz,
+  .fx-expand-btn,
+  .fx-orb { display: none !important; }
+  .fx-cinema,
+  .fx-cinema-midia { transition: none !important; }
+  .fx-titulo::after { transition: none !important; width: 40% !important; }
+}
+
+/* Estado aplicado pelo JS quando o usuário pede menos movimento em tempo real. */
+html.fx-off .fx-reveal,
+html.fx-off .fx-reveal--mascara {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  clip-path: none !important;
+}
+html.fx-off .fx-glare,
+html.fx-off .fx-spot,
+html.fx-off .fx-liquid-fluxo,
+html.fx-off .fx-liquid-luz,
+html.fx-off .fx-expand-btn { display: none !important; }
