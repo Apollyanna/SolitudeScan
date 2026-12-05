@@ -293,6 +293,91 @@ function abrirCadastro() {
   toggleModal('registerModal', true);
 }
 
+/* ---------------------------------------------------------------------------
+   Confirmação de e-mail: URL de retorno, reenvio com espera e orientação.
+   O envio depende do SMTP configurado no Supabase (Auth > SMTP / Rate Limits).
+   ------------------------------------------------------------------------- */
+function urlRetornoAutenticacao() {
+  try {
+    const caminho = window.location.pathname.replace(/[^/]*$/, '');
+    return window.location.origin + caminho;
+  } catch (err) {
+    return window.location.origin + '/';
+  }
+}
+
+const REENVIO_CONFIRMACAO_ESPERA_MS = 60 * 1000;
+
+function chaveReenvioConfirmacao(email) {
+  return 'solitude_reenvio_' + String(email || '').toLowerCase();
+}
+
+async function reenviarEmailConfirmacao(email, silencioso) {
+  const destino = String(email || '').trim();
+  if (!validarEmail(destino)) {
+    if (!silencioso) mostrarToast('Digite um e-mail válido para reenviar a confirmação.', 'alerta');
+    return false;
+  }
+  if (!AppState.supabase) {
+    if (!silencioso) mostrarToast('Sistema offline. Tente novamente em instantes.', 'erro');
+    return false;
+  }
+
+  const chave = chaveReenvioConfirmacao(destino);
+  const ultimo = Number(localStorage.getItem(chave) || 0);
+  const restante = REENVIO_CONFIRMACAO_ESPERA_MS - (Date.now() - ultimo);
+  if (restante > 0) {
+    if (!silencioso) {
+      mostrarToast('Aguarde ' + Math.ceil(restante / 1000) + 's antes de pedir outro e-mail.', 'alerta', 5000);
+    }
+    return false;
+  }
+
+  try {
+    const { error } = await AppState.supabase.auth.resend({
+      type: 'signup',
+      email: destino,
+      options: { emailRedirectTo: urlRetornoAutenticacao() }
+    });
+    if (error) {
+      console.warn('[SolitudeScan] Reenvio de confirmação:', error.message);
+      if (!silencioso) {
+        mostrarToast('Não foi possível reenviar agora. Tente novamente em alguns minutos.', 'erro', 8000);
+      }
+      return false;
+    }
+    localStorage.setItem(chave, String(Date.now()));
+    return true;
+  } catch (err) {
+    console.warn('[SolitudeScan] Reenvio de confirmação:', err && err.message);
+    if (!silencioso) mostrarToast('Falha de conexão ao reenviar a confirmação.', 'erro', 7000);
+    return false;
+  }
+}
+
+function pedirReenvioConfirmacao() {
+  const campoLogin = document.getElementById('loginEmail');
+  const campoCadastro = document.getElementById('regEmail');
+  const email = ((campoLogin && campoLogin.value) || (campoCadastro && campoCadastro.value) || '').trim();
+  if (!validarEmail(email)) {
+    mostrarToast('Informe o e-mail da conta para receber um novo link de confirmação.', 'alerta', 6000);
+    fazerLogin();
+    return;
+  }
+  reenviarEmailConfirmacao(email, false).then(function (ok) {
+    if (ok) {
+      mostrarToast('Se a conta existir e estiver pendente, enviamos um novo link para ' + email + '. Confira também a pasta de spam.', 'sucesso', 9000);
+    }
+  });
+}
+
+function abrirAvisoConfirmacao(email) {
+  const campoLogin = document.getElementById('loginEmail');
+  if (campoLogin && email) campoLogin.value = email;
+  const campoCadastro = document.getElementById('regEmail');
+  if (campoCadastro) campoCadastro.value = '';
+}
+
 const LIMITE_TENTATIVAS_LOGIN = 5;
 const JANELA_TENTATIVAS_LOGIN_MS = 5 * 60 * 1000;
 
