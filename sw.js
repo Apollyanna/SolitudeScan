@@ -1,4 +1,4 @@
-const CACHE = 'solitude-v9';
+const CACHE = 'solitude-v10';
 const CORE = [
   '/',
   '/index.html',
@@ -10,6 +10,8 @@ const CORE = [
   '/plataforma.js',
   '/publicacao.css',
   '/publicacao.js',
+  '/efeitos.css',
+  '/efeitos.js',
   '/zip-leitor.js',
   '/vendor/supabase-js-2.45.4.min.js',
   '/manifest.webmanifest',
