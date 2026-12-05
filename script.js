@@ -601,6 +601,63 @@ function atualizarEstatisticasPerfil() {
   }
 }
 
+function renderizarHistoricoPagamentos() {
+  const box = document.getElementById('historicoPagamentosContainer');
+  if (!box) return;
+  const u = AppState.usuario;
+  if (!u.logado || !AppState.supabase) {
+    box.innerHTML = '<p class="empty-hint">Entre na sua conta para ver seus pedidos.</p>';
+    return;
+  }
+  if (box.dataset.carregado === '1') return;
+  box.innerHTML = '<div class="payment-row"><span class="p-plan">Carregando pedidos…</span></div>';
+  AppState.supabase
+    .from('payment_requests')
+    .select('*')
+    .eq('user_id', u.id)
+    .order('created_at', { ascending: false })
+    .limit(12)
+    .then(({ data, error }) => {
+      if (error) {
+        box.innerHTML = '<p class="empty-hint">Não foi possível carregar seus pedidos agora. Tente novamente mais tarde.</p>';
+        return;
+      }
+      const pedidos = Array.isArray(data) ? data : [];
+      box.dataset.carregado = '1';
+      if (!pedidos.length) {
+        box.innerHTML = estadoVazio('fa-receipt', 'Nenhum pedido registrado',
+          'Ao solicitar um plano, o pedido aparece aqui com a situação confirmada pelo servidor.',
+          'Ver planos', "document.getElementById('tituloPlanos').scrollIntoView({behavior:'smooth'})");
+        return;
+      }
+      const rotulos = {
+        aguardando_confirmacao: 'Aguardando confirmação',
+        pendente: 'Pendente',
+        aprovado: 'Aprovado',
+        confirmado: 'Confirmado',
+        rejeitado: 'Rejeitado',
+        expirado: 'Expirado',
+        cancelado: 'Cancelado'
+      };
+      box.innerHTML = pedidos.map(p => {
+        const status = String(p.status || 'pendente');
+        const rotulo = rotulos[status] || status;
+        const plano = p.plan || p.plano || p.plan_name || 'Plano VIP';
+        const valor = p.amount != null ? p.amount : (p.valor != null ? p.valor : null);
+        const data = p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR') : '—';
+        return '<div class="payment-row">' +
+          '<span class="p-date">' + escaparHtml(data) + '</span>' +
+          '<span class="p-plan">' + escaparHtml(String(plano)) + '</span>' +
+          '<span class="p-value">' + (valor != null ? escaparHtml(formatarMoeda(Number(valor))) : '—') + '</span>' +
+          '<span class="payment-status payment-status--' + escaparHtml(status) + '">' + escaparHtml(rotulo) + '</span>' +
+          '</div>';
+      }).join('');
+    })
+    .catch(() => {
+      box.innerHTML = '<p class="empty-hint">Não foi possível carregar seus pedidos agora.</p>';
+    });
+}
+
 function renderizarMinhaAssinatura() {
   const box = document.getElementById('minhaAssinaturaContainer');
   renderizarHistoricoPagamentos();
@@ -3739,7 +3796,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   atualizarPerfilTela();
   atualizarVisibilidadeAdmin();
-  renderizarContinueLendo();
+  renderizarHome();
 
   window.addEventListener('popstate', processarLinksProfundos);
   document.addEventListener('click', fecharDropdowns);
@@ -3756,7 +3813,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const sessao = AppState.supabase ? verificarSessaoSupabase() : Promise.resolve();
   Promise.all([sessao, carregarObras()]).then(() => {
     carregarListasDoUsuario();
-    renderizarContinueLendo();
+    renderizarHome();
     processarLinksProfundos();
     if (new URLSearchParams(window.location.search).get('testes') === '1' && AppState.usuario.isAdmin) rodarTestesSolitude();
   });
