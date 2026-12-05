@@ -46,7 +46,7 @@ const AppState = {
   catalogo: { obrasRemotas: [], listaObras: [], generoAtual: 'Todos', termoBusca: '', statusFiltro: 'Todos', ordemFiltro: 'recentes' },
   leitor: { obraAtualId: null, capitulosObraAtual: [], indiceCapituloAtual: 0, ordemInvertida: false, nivelZoom: 100, modoImersivo: false },
   comentarios: { ultimoComentarioEm: 0, cache: {}, responderAComentarioId: null },
-  notificacoes: { lista: [], dropdownAberto: false },
+  notificacoes: { lista: [], dropdownAberto: false, canal: null },
   pix: { planoAtual: { plano: '', valor: '' }, solicitacaoAtual: null, timerInterval: null, expirado: false },
   hero: { indice: 0, obras: [], interval: null },
   listas: { personalizadas: [], modalEmEdicaoId: null, obraParaAdicionarId: null },
@@ -479,6 +479,7 @@ async function executarLoginCustom(e) {
   atualizarPerfilTela();
   atualizarVisibilidadeAdmin();
   carregarNotificacoes();
+  iniciarTempoRealNotificacoes();
 
   document.getElementById('loginSenha').value = '';
   toggleModal('loginModal', false);
@@ -609,6 +610,7 @@ async function fazerLogout() {  if (AppState.supabase) {
     foto: PLACEHOLDERS.AVATAR_SVG, isAdmin: false, isVip: false, planoVip: null, vipExpiraEm: null
   });
   ['solitude_foto', 'solitude_nome', 'solitude_tel', 'solitude_vip_ativo'].forEach(k => localStorage.removeItem(k));
+  pararTempoRealNotificacoes();
   AppState.notificacoes.lista = [];
   atualizarPerfilTela();
   atualizarVisibilidadeAdmin();
@@ -630,6 +632,7 @@ async function verificarSessaoSupabase() {
     atualizarPerfilTela();
     atualizarVisibilidadeAdmin();
     carregarNotificacoes();
+    iniciarTempoRealNotificacoes();
   } catch (e) {}
 }
 
@@ -2126,6 +2129,7 @@ function ativarSincronizacaoSessao() {
       if (evento === 'SIGNED_OUT') {
         if (!AppState.usuario.logado) return;
         Object.assign(AppState.usuario, { logado: false, id: null, isAdmin: false, isVip: false, planoVip: null, vipExpiraEm: null });
+        pararTempoRealNotificacoes();
         atualizarPerfilTela();
         atualizarVisibilidadeAdmin();
       } else if ((evento === 'SIGNED_IN' || evento === 'TOKEN_REFRESHED') && sessao && sessao.user && !AppState.usuario.logado) {
@@ -2368,6 +2372,45 @@ async function carregarNotificacoes() {
     console.error('[SolitudeScan] Erro ao carregar notificações:', err);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   TEMPO REAL DAS NOTIFICAÇÕES
+   Assina o canal do próprio usuário no Supabase Realtime. Se o Realtime não
+   estiver habilitado no projeto, nada quebra: a lista continua sendo
+   atualizada ao abrir o painel e ao voltar para a aba.
+--------------------------------------------------------------------------- */
+function iniciarTempoRealNotificacoes() {
+  if (!AppState.supabase || !AppState.usuario.logado || !AppState.usuario.id) return;
+  if (AppState.notificacoes.canal) return;
+  try {
+    AppState.notificacoes.canal = AppState.supabase
+      .channel('notificacoes:' + AppState.usuario.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'notifications',
+        filter: 'user_id=eq.' + AppState.usuario.id
+      }, () => { carregarNotificacoes(); })
+      .subscribe(status => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('[SolitudeScan] Tempo real de notificações indisponível; usando atualização ao abrir o painel.');
+        }
+      });
+  } catch (err) {
+    console.warn('[SolitudeScan] Não foi possível assinar notificações em tempo real:', err);
+  }
+}
+
+function pararTempoRealNotificacoes() {
+  const canal = AppState.notificacoes.canal;
+  AppState.notificacoes.canal = null;
+  if (!canal || !AppState.supabase) return;
+  try { AppState.supabase.removeChannel(canal); } catch (e) {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && AppState.usuario.logado) carregarNotificacoes();
+});
 
 function atualizarBadgeNotificacoes() {
   const badge = document.getElementById('notifBadge');
