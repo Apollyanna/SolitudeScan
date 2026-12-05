@@ -40,6 +40,8 @@ URLS_LIMPA = {
     "/privacidade": "privacidade.html",
     "/contato": "contato.html",
     "/denuncia": "denuncia.html",
+    "/sobre": "sobre.html",
+    "/faq": "faq.html",
 }
 
 
