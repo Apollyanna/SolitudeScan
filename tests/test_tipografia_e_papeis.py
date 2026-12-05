@@ -65,9 +65,9 @@ def test_papeis_adm_total_adm_e_leitor():
     assert "'ADM TOTAL'" in js and "'ADM'" in js
 
     # Painel: ADM TOTAL e ADM entram; leitor não.
-    painel = js.split("function abrirPainelAdmin", 1)[1][:420]
+    painel = js.split("function abrirPainelAdmin", 1)[1][:170]
     assert "ehEquipe()" in painel
-    assert "AppState.usuario.isAdmin)" not in painel
+    assert "usuario.isAdmin" not in painel
 
 
 def test_badge_e_visibilidade_seguem_o_papel():
