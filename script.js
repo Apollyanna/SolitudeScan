@@ -895,14 +895,23 @@ function criarCardObra(obra) {
   const adulto = obra.adulto ? '<span class="adult-badge">+18</span>' : '';
   const statusClass = 'status-' + String(obra.status || '').toLowerCase().replace(/\s+/g, '-');
   const id = escaparHtml(obra.id);
+  const capitulos = Number(obra.totalCapitulos || 0);
+  const dataAtualizacao = obra._atualizadoEm || obra.atualizadoEm || obra.ultimaAtualizacao;
+  const ultimoCapitulo = obra.ultimoCapitulo || obra.ultimoCapituloTitulo;
+  const atualizado = dataAtualizacao
+    ? '<span class="manga-updated"><i class="fa-solid fa-rotate" aria-hidden="true"></i> ' + escaparHtml(dataRelativa(dataAtualizacao)) + '</span>'
+    : '';
+  const capituloInfo = ultimoCapitulo
+    ? '<span class="chapter-count"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Cap. ' + escaparHtml(String(ultimoCapitulo)) + '</span>'
+    : (capitulos ? '<span class="chapter-count"><i class="fa-solid fa-book" aria-hidden="true"></i> ' + capitulos + ' cap.</span>' : '');
   return `
-    <article class="manga-card" data-id="${id}" onclick="abrirDetalhesObra('${id}')" role="listitem" tabindex="0">
+    <article class="manga-card" data-id="${id}" onclick="abrirDetalhesObra('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirDetalhesObra('${id}');}" role="listitem" tabindex="0">
       <div class="manga-cover">
         <img src="${sanitizarUrlImagem(obra.capa, PLACEHOLDERS.CAPA_PLACEHOLDER)}" alt="Capa de ${escaparHtml(obra.titulo)}" loading="lazy" decoding="async">
         ${exclusivo}${adulto}
         <div class="manga-overlay">
-          <span class="chapter-count"><i class="fa-solid fa-book" aria-hidden="true"></i> ${obra.totalCapitulos || 0} cap.</span>
           <span class="view-count"><i class="fa-solid fa-eye" aria-hidden="true"></i> ${formatarNumero(obra.visualizacoes)}</span>
+          ${capituloInfo}
         </div>
       </div>
       <div class="manga-info">
@@ -911,7 +920,8 @@ function criarCardObra(obra) {
           <span class="manga-status ${statusClass}">${escaparHtml(obra.status)}</span>
           <span class="manga-rating"><i class="fa-solid fa-star" aria-hidden="true"></i> ${Number(obra.avaliacao || 0).toFixed(1)}</span>
         </div>
-        <div class="manga-genres">${generos}</div>
+        ${generos ? '<div class="manga-genres">' + generos + '</div>' : ''}
+        ${atualizado}
       </div>
     </article>`;
 }
