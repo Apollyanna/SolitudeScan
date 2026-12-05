@@ -6,7 +6,7 @@ e complementar está mapeada aqui com estado, arquivo, teste e dependência.
 - **Repositório:** `Apollyanna/SolitudeScan`
 - **Branch de trabalho:** `auditoria-solitudescan`
 - **Arquitetura preservada:** HTML/CSS/JS puro + Supabase, servido por `serve.py` (porta 3000)
-- **Atualizado em:** 2026-12-05
+- **Atualizado em:** 2026-12-18
 
 ---
 
@@ -83,6 +83,7 @@ reais · **6** validada para produção.
 | LEI-06 | Imagem quebrada com retry e fallback | Alta | Testado | `script.js` | contrato de leitor |
 | LEI-07 | Ordenação correta das páginas | Alta | Testado | `zip-leitor.js`, `publicacao.js` | testes de ZIP/PDF |
 | LEI-08 | Capítulo removido/substituído sem quebrar sessão | Média | Implementado (2) | `script.js` | sem teste dedicado |
+| LEI-09 | Auditoria do leitor (s10) | Alta | Testado | `script.js` | gate VIP, progresso, atalhos, URL assinada sanitizada e navegação entre capítulos em `tests/test_seguranca_conta_e_seo.py` |
 
 ---
 
@@ -94,10 +95,10 @@ reais · **6** validada para produção.
 | ACC-02 | Confirmação de e-mail | Alta | **Bloqueado por dependência externa** | Supabase Auth | SMTP não configurado |
 | ACC-03 | Reenvio de confirmação com intervalo | Alta | Implementado (2) | `script.js` | inspeção |
 | ACC-04 | Recuperação de senha | Alta | Implementado (2) | `script.js` | inspeção |
-| ACC-05 | Encerrar sessões em outros dispositivos | Média | **Pendente** | — | `signOut({scope:'global'})` |
-| ACC-06 | Alteração segura de e-mail | Média | **Pendente** | — | requer confirmação dupla |
-| ACC-07 | Exclusão de conta e tratamento de dados | Alta | Implementado (2) | `account_deletion_requests` | sem fluxo completo |
-| ACC-08 | Registro de eventos de segurança | Alta | Testado | `security_events`, `log_security_event` | contrato SQL |
+| ACC-05 | Encerrar sessões em outros dispositivos | Média | Testado (s7) | `script.js`, `index.html` | `signOut({scope:'global'})` + `tests/test_seguranca_conta_e_seo.py` |
+| ACC-06 | Alteração segura de e-mail | Média | Testado (s7) | `script.js`, `index.html` (`emailModal`) | `auth.updateUser` com confirmação dupla + contrato |
+| ACC-07 | Exclusão de conta e tratamento de dados | Alta | Testado (s7) | RPC `solicitar_exclusao_conta`, `script.js` | pedido por `auth.uid()`, idempotente e auditado |
+| ACC-08 | Registro de eventos de segurança | Alta | Testado (s7) | `security_events`, `log_security_event`, `security_events_self_read` | contrato SQL + leitura do titular na UI |
 | ACC-09 | RLS em todas as tabelas | Alta | Testado (nível 4) | 8 migrations | testes de RLS |
 | ACC-10 | Chave privada fora do frontend | Alta | Testado | `serve.py`, `test_equipes_e_pagamento.py` | teste de segredo |
 | ACC-11 | Rate limiting próprio | Média | **Pendente** | — | depende de backend/edge |
@@ -115,7 +116,7 @@ reais · **6** validada para produção.
 | EDI-02 | Cargos (tradutor, revisor, editor, cleaner, typesetter) | Média | Implementado (2) | mesma migration | contrato |
 | EDI-03 | Créditos por capítulo | Média | Implementado (2) | `chapter_credits` | contrato |
 | EDI-04 | Controle de versão e revisão de capítulo | Média | Implementado (2) | `chapter_versions`, `chapter_review_notes` | contrato |
-| EDI-05 | UI de equipes no painel | Média | **Pendente** | — | próxima etapa |
+| EDI-05 | UI de equipes no painel | Média | Testado (EDI-05) | `index.html` (`adminTabEquipes`), `script.js` | criar/listar equipes e vincular obra via `teams`/`team_members`/`work_team` |
 | DIR-01 | Histórico de quem criou/editou/publicou | Alta | Implementado (2) | `content_audit` + triggers | 12 contratos |
 | DIR-02 | Denúncia e solicitação de remoção | Alta | Implementado (2) | `rights_requests`, `registrar_direitos` | contrato + freio 5/h |
 | DIR-03 | Decisão administrativa registrada | Alta | Implementado (2) | `admin_decidir_direitos` | contrato |
@@ -164,8 +165,8 @@ reais · **6** validada para produção.
 | A11Y-04 | Contraste de texto secundário | Alta | Implementado (2) | `qualidade.css` | sem medição formal |
 | A11Y-05 | `alt` em imagens de capa | Alta | Implementado (2) | `script.js` | revisão parcial |
 | SEO-01 | Título/descrição por página | Média | Testado | 8 páginas HTML | teste institucional |
-| SEO-02 | Canonical, Open Graph, Twitter | Média | Testado | `index.html` | inspeção |
-| SEO-03 | `noindex` em áreas privadas | Alta | **Pendente** | — | SPA expõe painel por rota |
+| SEO-02 | Canonical, Open Graph, Twitter | Média | Testado | 7 páginas HTML públicas | `tests/test_seguranca_conta_e_seo.py` |
+| SEO-03 | `noindex` em áreas privadas | Alta | Testado (s9) | `serve.py` (`rota_privada`, `X-Robots-Tag`), `404.html` | contrato + smoke HTTP/navegador em `/painel` |
 | SEO-04 | 404 tratado | Média | Testado | `404.html`, `serve.py` | teste de URL |
 | MON-01 | Captura de erro do frontend | Média | Testado | `qualidade.js` `/api/client-error` | contrato + navegador |
 | MON-02 | Log de falha sem dado pessoal | Alta | Testado | `serve.py` | contrato |
@@ -203,7 +204,22 @@ reais · **6** validada para produção.
 
 ---
 
-## 13. Regra de honestidade aplicada
+## 13. Rodada final s7–s10 (2026-12-18)
+
+| Item | Entrega | Evidência |
+|---|---|---|
+| s7 — segurança de conta | Encerrar sessões (escopo global), alterar e-mail com confirmação dupla, pedido de exclusão por RPC `solicitar_exclusao_conta()` e log de segurança do próprio titular | `index.html` (cartões + `emailModal` + `logSegurancaContainer`), `script.js`, `migrations/20261218000000_seguranca_conta.sql`; `pytest` |
+| s9 — SEO/compartilhamento | Canonical + Open Graph + Twitter em todas as páginas públicas; `X-Robots-Tag: noindex, nofollow, noarchive` para `/painel`, `/conta`, `/perfil`, `/biblioteca`, `/admin`, `/login`, `/cadastro`, `/recuperar-senha` e `/api` | `serve.py`, 7 páginas HTML; `pytest` + smoke web em `/painel` |
+| EDI-05 — UI de equipes | Aba “Equipes” no painel administrativo: criar equipe, listar com contagem de membros e vincular a uma obra | `index.html`, `script.js`; `pytest` |
+| s10 — auditoria do leitor | Contratos verificados: bloqueio de capítulo VIP, progresso salvo ao fechar e periodicamente, atalhos de teclado, pré-carga, URL assinada sanitizada (nunca `image_url` cru) e navegação entre capítulos | `tests/test_seguranca_conta_e_seo.py` |
+
+Limites que continuam valendo: a troca de e-mail só se efetiva com SMTP/redirect configurados no
+Supabase (EXT-01), e a exclusão é registrada pelo titular mas executada por processo administrativo
+auditado. Nenhum desses pontos foi marcado como `Aprovado`.
+
+---
+
+## 14. Regra de honestidade aplicada
 
 - **Testado** aqui significa: passou em `pytest` (contratos de código/SQL) ou em
   navegador/HTTP no site servido localmente ou publicado.
