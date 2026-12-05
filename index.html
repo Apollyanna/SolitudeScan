@@ -115,12 +115,12 @@
   <div id="tab-home" class="tab-content active" role="tabpanel" aria-label="Página inicial">
 
     <section id="heroBannerSection" class="hero-section" aria-label="Destaques">
-      <div class="hero-slider" role="region" aria-roledescription="carrossel" aria-label="Obras em destaque">
+      <div class="hero-slider" id="heroSlider" role="region" aria-roledescription="carrossel" aria-label="Obras em destaque" aria-live="polite">
         <div class="hero-track" id="heroTrack"></div>
       </div>
     </section>
 
-    <section id="continueLendoSection" class="catalog-section" aria-labelledby="tituloContinue" style="display:none;">
+    <section id="continueLendoSection" class="section" aria-labelledby="tituloContinue" style="display:none;">
       <div class="section-head">
         <div>
           <h2 class="section-title" id="tituloContinue">Continue lendo</h2>
@@ -130,13 +130,34 @@
       <div id="continueLendoContainer" class="rail" role="list" aria-live="polite"></div>
     </section>
 
-    <section class="catalog-section" aria-labelledby="tituloUltimas">
+    <section class="section" aria-labelledby="tituloUltimas">
       <div class="section-head">
         <div>
           <h2 class="section-title" id="tituloUltimas">Últimas atualizações</h2>
-          <p class="section-sub">Capítulos publicados recentemente</p>
+          <p class="section-sub">Capítulos recém-publicados pelas obras do catálogo</p>
         </div>
-        <button type="button" class="section-link" onclick="focarCatalogo()">Explorar catálogo</button>
+        <button type="button" class="section-link" onclick="focarCatalogo()">Ver catálogo <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <div id="ultimasContainer" class="rail" role="list" aria-live="polite"></div>
+    </section>
+
+    <section class="section" aria-labelledby="tituloPopulares">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="tituloPopulares">Obras populares</h2>
+          <p class="section-sub">As mais lidas de todos os tempos no SolitudeScan</p>
+        </div>
+        <button type="button" class="section-link" onclick="filtrarPorOrdem('populares')">Ver ranking <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <div id="popularesContainer" class="rail" role="list" aria-live="polite"></div>
+    </section>
+
+    <section id="catalogoSection" class="section" aria-labelledby="tituloCatalogo">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="tituloCatalogo">Explorar catálogo</h2>
+          <p class="section-sub">Mangás, manhwas e manhuás — combine filtros para encontrar sua próxima leitura</p>
+        </div>
       </div>
 
       <div class="catalog-filters" role="group" aria-label="Filtros do catálogo">
@@ -171,7 +192,7 @@
           <label class="filter-toggle"><input type="checkbox" id="adultoFiltro"> Conteúdo +18</label>
           <div class="filter-actions">
             <span id="catalogResultCount" class="catalog-count" aria-live="polite"></span>
-            <button type="button" class="btn-link" onclick="limparFiltros()">Limpar filtros</button>
+            <button type="button" class="btn-text" onclick="limparFiltros()"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Limpar filtros</button>
           </div>
         </div>
       </div>
@@ -181,31 +202,42 @@
       <div id="mangaContainer" class="manga-grid" role="list" aria-live="polite"></div>
 
       <div class="catalog-more">
-        <button type="button" class="btn-carregar-mais" id="btnCarregarMais" onclick="carregarMaisResultados()" hidden>Carregar mais obras</button>
+        <button type="button" class="btn-secondary" id="btnCarregarMais" onclick="carregarMaisResultados()" hidden>Carregar mais obras</button>
       </div>
     </section>
 
-    <section class="catalog-section" aria-labelledby="tituloTendencias">
+    <section class="section" aria-labelledby="tituloTendencias">
       <div class="section-head">
         <div>
-          <h2 class="section-title" id="tituloTendencias">Tendências da semana</h2>
-          <p class="section-sub">As obras mais lidas nos últimos dias</p>
+          <h2 class="section-title" id="tituloTendencias">Mais lidas da semana</h2>
+          <p class="section-sub">As obras com mais leituras no período</p>
         </div>
       </div>
       <div id="tendenciasContainer" class="rail" role="list" aria-live="polite"></div>
     </section>
 
-    <section class="catalog-section" aria-labelledby="tituloRanking">
+    <section class="section" aria-labelledby="tituloRanking">
       <div class="section-head">
         <div>
-          <h2 class="section-title" id="tituloRanking">Ranking</h2>
+          <h2 class="section-title" id="tituloRanking">Ranking de obras</h2>
           <p class="section-sub">Melhores avaliações da comunidade</p>
         </div>
       </div>
       <div id="rankingContainer" class="ranking-list" role="list" aria-live="polite"></div>
     </section>
 
-    <section class="catalog-section" aria-labelledby="tituloGeneros">
+    <section class="section" aria-labelledby="tituloLancamentos">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="tituloLancamentos">Lançamentos recentes</h2>
+          <p class="section-sub">Obras recém-adicionadas ao catálogo</p>
+        </div>
+        <button type="button" class="section-link" onclick="filtrarPorOrdem('recentes')">Ver todos <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <div id="lancamentosContainer" class="rail" role="list" aria-live="polite"></div>
+    </section>
+
+    <section class="section" aria-labelledby="tituloGeneros">
       <div class="section-head">
         <div>
           <h2 class="section-title" id="tituloGeneros">Explore por gênero</h2>
