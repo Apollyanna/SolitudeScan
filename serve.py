@@ -47,7 +47,27 @@ URLS_LIMPA = {
     "/denuncia": "denuncia.html",
     "/sobre": "sobre.html",
     "/faq": "faq.html",
+    # Áreas privadas: entregam a aplicação, mas com X-Robots-Tag de bloqueio.
+    "/painel": "index.html",
+    "/conta": "index.html",
+    "/perfil": "index.html",
+    "/biblioteca": "index.html",
+    "/admin": "index.html",
 }
+
+# Rotas que nunca devem ser indexadas (área logada, painel e API).
+ROTAS_PRIVADAS = {
+    "/painel", "/conta", "/perfil", "/biblioteca", "/admin",
+    "/login", "/cadastro", "/recuperar-senha", "/api",
+}
+
+
+def rota_privada(caminho):
+    """True para rotas de área privada (noindex no cabeçalho HTTP)."""
+    limpo = (caminho or "/").split("?")[0].rstrip("/") or "/"
+    if limpo in ROTAS_PRIVADAS:
+        return True
+    return any(limpo.startswith(prefixo + "/") for prefixo in ("/api", "/painel", "/conta"))
 
 
 # Status que um provedor usa para informar pagamento aprovado.
@@ -78,6 +98,9 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         for nome, valor in CABECALHOS_SEGURANCA.items():
             self.send_header(nome, valor)
+        # Área privada e API não entram em índice de busca nem em cache público.
+        if rota_privada(self.path):
+            self.send_header("X-Robots-Tag", "noindex, nofollow, noarchive")
         # HTML e JS sempre revalidados; assets versionados podem cachear.
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
