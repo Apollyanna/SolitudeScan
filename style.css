@@ -1622,3 +1622,98 @@ html.light .site-footer { background: #efeaf5; }
 .btn, .btn-primary, .btn-secondary, .btn-ghost { white-space: nowrap; }
 .nav-link, .bottom-nav a { white-space: nowrap; }
 
+/* ============================================================================
+   TIPOGRAFIA v4 — hierarquia, tamanhos e respiro consistentes
+   ========================================================================== */
+
+/* Títulos: escala única, sem saltos entre seções */
+h1 { font-size: var(--fs-3xl); }
+h2 { font-size: var(--fs-2xl); }
+h3 { font-size: var(--fs-xl); }
+h4 { font-size: var(--fs-lg); }
+h1, h2, h3, h4 {
+  font-weight: var(--peso-titulo);
+  line-height: var(--lh-titulo);
+  letter-spacing: var(--tracking-titulo);
+  text-wrap: balance;
+}
+
+/* Corpo de texto: leitura confortável, sem linhas longas demais */
+p { font-size: var(--fs-md); line-height: var(--lh-texto); }
+p + p { margin-top: 0.55em; }
+small, .small, .text-xs { font-size: var(--fs-xs); line-height: 1.5; }
+
+/* Hero */
+.hero-title { font-size: clamp(1.45rem, 5.2vw, 2.3rem); line-height: 1.1; letter-spacing: -0.028em; }
+.hero-description { font-size: var(--fs-sm); line-height: 1.55; }
+.hero-meta { font-size: var(--fs-xs); }
+.hero-badge { font-size: 0.66rem; letter-spacing: 0.07em; }
+
+/* Seções */
+.section-title { font-size: var(--fs-xl); line-height: 1.25; }
+.section-sub { font-size: var(--fs-sm); line-height: 1.45; padding-left: 13px; }
+.section-link { font-size: var(--fs-sm); }
+.section-count { font-size: var(--fs-xs); }
+.section-title--sm { font-size: var(--fs-lg); }
+.section-head { margin-bottom: var(--sp-4); }
+
+/* Cards */
+.manga-title { font-size: var(--fs-md); line-height: 1.35; letter-spacing: -0.01em; }
+.manga-meta, .manga-card .manga-meta { font-size: var(--fs-xs); line-height: 1.4; }
+
+/* Botões: mesma altura ótica e rótulo legível em qualquer largura */
+.btn, .btn-primary, .btn-secondary, .btn-danger, .btn-text, .btn-ghost {
+  font-size: var(--fs-sm); line-height: 1; letter-spacing: 0.01em;
+}
+.btn-primary, .btn-secondary, .btn-danger { min-height: 44px; padding: 12px 20px; }
+.btn-ghost { min-height: 40px; }
+.btn-text { font-size: var(--fs-sm); }
+.hero-actions .btn-primary, .hero-actions .btn-secondary { font-size: var(--fs-sm); }
+
+/* Formulários */
+label { font-size: var(--fs-xs); letter-spacing: 0.03em; }
+input[type="text"], input[type="email"], input[type="password"], input[type="search"],
+input[type="number"], input[type="url"], input[type="date"], select, textarea {
+  font-size: var(--fs-md); line-height: 1.4;
+}
+input::placeholder, textarea::placeholder { font-size: var(--fs-md); }
+.form-hint, .field-hint, .empty-hint, .modal-hint { font-size: var(--fs-xs); line-height: 1.55; }
+
+/* Navegação e cabeçalho */
+.nav-link { font-size: var(--fs-sm); letter-spacing: 0.005em; }
+.nav-username { font-size: var(--fs-sm); font-weight: 700; }
+.plan-badge { font-size: var(--fs-xs); letter-spacing: 0.04em; }
+.search-input { font-size: var(--fs-sm); }
+.dropdown, .notif-dropdown { font-size: var(--fs-sm); }
+.notif-header span { font-size: var(--fs-sm); font-weight: 700; }
+
+/* Modais e painéis */
+.modal h2, .modal h3, .modal .modal-title,
+.plat-shell h2, .plat-shell h3,
+#pfTitulo { font-size: var(--fs-xl); line-height: 1.25; }
+.modal p, .plat-shell p { font-size: var(--fs-sm); line-height: var(--lh-texto); }
+.modal .btn-primary, .modal .btn-secondary, .plat-shell .btn-primary, .plat-shell .btn-secondary {
+  font-size: var(--fs-sm);
+}
+
+/* Rodapé */
+.footer-brand .logo-text { font-size: clamp(1.1rem, 1.02rem + 0.5vw, 1.32rem); }
+.footer-brand p, .site-footer p { font-size: var(--fs-xs); line-height: 1.6; }
+.footer-col h4 { font-size: var(--fs-xs); letter-spacing: var(--tracking-eyebrow); }
+.footer-col a { font-size: var(--fs-sm); line-height: 1.45; }
+
+/* Ritmo vertical: seções e gutters respirando juntos */
+.section { padding-top: clamp(28px, 3.1vw, 46px); }
+.container { padding-left: clamp(16px, 2.6vw, 28px); padding-right: clamp(16px, 2.6vw, 28px); }
+.section:first-of-type { padding-top: clamp(18px, 2vw, 28px); }
+
+@media (max-width: 640px) {
+  h1 { font-size: var(--fs-2xl); }
+  h2 { font-size: var(--fs-xl); }
+  h3 { font-size: var(--fs-lg); }
+  p { font-size: var(--fs-md); }
+  .section-title { font-size: var(--fs-lg); }
+  .hero-title { font-size: clamp(1.32rem, 6.4vw, 1.75rem); }
+}
+
+
