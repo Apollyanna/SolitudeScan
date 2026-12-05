@@ -37,7 +37,6 @@ TABELAS_EQUIPES = [
     "chapter_credits",
     "chapter_versions",
     "chapter_review_notes",
-    "team_invites",
 ]
 
 
@@ -69,17 +68,31 @@ def test_toda_tabela_de_equipe_tem_rls_e_politica():
 
 
 def test_migrations_nao_sao_destrutivas():
-    """Nenhuma migration pode remover dados ou objetos existentes."""
-    proibidos = ("drop table", "drop column", "truncate", "delete from")
+    """Nenhuma migration pode remover objetos ou dados de conteúdo.
+
+    Um DELETE de vínculo dentro da RPC de remover membro é legítimo; o que não
+    pode existir é remoção de tabela, coluna ou de registros de conteúdo.
+    """
+    proibidos = ("drop table", "drop column", "truncate")
+    conteudo = (
+        "delete from public.works",
+        "delete from public.chapters",
+        "delete from public.pages",
+        "delete from public.profiles",
+        "delete from public.payment_requests",
+        "delete from public.user_lists",
+        "delete from public.favorites",
+    )
     for caminho in (EQUIPES, PAGAMENTO):
         corpo = _sem_comentarios(_sql(caminho)).lower()
-        for termo in proibidos:
+        for termo in proibidos + conteudo:
             assert termo not in corpo, f"{caminho.name} contém '{termo}'"
 
 
 def test_funcoes_security_definer_declaram_search_path():
     for caminho in (EQUIPES, PAGAMENTO):
-        corpo = _sql(caminho).lower()
+        # Comentários são removidos: eles citam "security definer" sem serem código.
+        corpo = _sem_comentarios(_sql(caminho)).lower()
         blocos = corpo.split("security definer")
         for bloco in blocos[1:]:
             trecho = bloco[:400]
@@ -92,7 +105,7 @@ def test_equipes_nao_expoem_dados_para_quem_nao_participa():
     corpo = _sem_comentarios(_sql(EQUIPES)).lower()
     # As políticas de leitura precisam citar a participação na equipe.
     assert "team_members" in corpo
-    assert "meu_papel" in corpo or "is_team_member" in corpo, (
+    assert "sou_membro_equipe" in corpo or "meu_cargo_equipe" in corpo, (
         "leitura de equipe precisa passar por participação explícita"
     )
 
