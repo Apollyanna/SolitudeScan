@@ -92,7 +92,10 @@ begin
   insert into public.content_audit (tabela, registro_id, acao, actor_id, antes, depois)
   values (tg_table_name, v_id, v_acao, auth.uid(), v_antes, v_depois);
 
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $$;
 
@@ -302,6 +305,24 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- 4. CONCILIAÇÃO ENTRE PAGAMENTO E VIP
 -- ---------------------------------------------------------------------------
+do $guard$
+declare
+  v_ok boolean;
+begin
+  select count(*) = 6 into v_ok
+  from information_schema.columns
+  where table_schema = 'public'
+    and (
+      (table_name = 'payment_requests' and column_name in ('created_at', 'email', 'status', 'valor'))
+      or (table_name = 'profiles' and column_name in ('is_vip', 'vip_expires_at'))
+    );
+
+  if not v_ok then
+    raise notice 'vw_divergencias_vip NAO criada: colunas esperadas ausentes em payment_requests/profiles';
+    return;
+  end if;
+
+  execute $view$
 create or replace view public.vw_divergencias_vip as
 select
   'pago_sem_vip' as divergencia,
@@ -334,8 +355,10 @@ where coalesce(p.is_vip, false) = true
       and pr.status = 'confirmado'
       and pr.created_at > now() - interval '400 days'
   );
+$view$;
 
-revoke all on public.vw_divergencias_vip from anon;
+  execute 'revoke all on public.vw_divergencias_vip from anon';
+end $guard$;
 
 -- ---------------------------------------------------------------------------
 -- 5. RELATÓRIO FINANCEIRO DO PAINEL
@@ -348,10 +371,18 @@ set search_path = public, pg_catalog
 as $$
 declare
   v_json jsonb;
+  v_div int := 0;
 begin
   if not public.eh_admin() then
     raise exception 'sem permissao' using errcode = '42501';
   end if;
+
+  -- A view pode não existir em instalações com schema divergente.
+  begin
+    select count(*) into v_div from public.vw_divergencias_vip;
+  exception when undefined_table or insufficient_privilege then
+    v_div := 0;
+  end;
 
   select jsonb_build_object(
     'periodo_dias', p_dias,
@@ -374,9 +405,7 @@ begin
       select count(*) from public.payment_events
       where recebido_em > now() - (p_dias || ' days')::interval
     ), 0),
-    'divergencias', coalesce((
-      select count(*) from public.vw_divergencias_vip
-    ), 0)
+    'divergencias', v_div
   ) into v_json;
 
   return v_json;
