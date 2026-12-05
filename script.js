@@ -602,9 +602,38 @@ async function executarNovaSenha(e) {
   mostrarToast('Senha atualizada! Agora entre com a nova senha.', 'sucesso', 8000);
 }
 
-async function fazerLogout() {  if (AppState.supabase) {
-    try { await AppState.supabase.auth.signOut(); } catch (e) {}
+/* ==========================================================================
+   Segurança da conta (s7)
+   - Encerrar sessões em todos os dispositivos
+   - Alteração de e-mail com confirmação dupla (Supabase Auth)
+   - Solicitação de exclusão registrada no servidor
+   - Log de eventos de segurança do próprio titular
+   ========================================================================== */
+
+const EVENTOS_SEGURANCA_ROTULOS = {
+  login: 'Entrada na conta',
+  logout: 'Saída da conta',
+  sessoes_encerradas: 'Sessões encerradas em todos os dispositivos',
+  email_alteracao_solicitada: 'Alteração de e-mail solicitada',
+  exclusao_solicitada: 'Exclusão de conta solicitada',
+  senha_redefinida: 'Senha redefinida'
+};
+
+async function registrarEventoSeguranca(evento, detalhe) {
+  if (!AppState.supabase || !AppState.usuario.logado) return false;
+  try {
+    const { error } = await AppState.supabase.rpc('log_security_event', {
+      p_event: String(evento || 'evento').slice(0, 80),
+      p_detail: detalhe && typeof detalhe === 'object' ? detalhe : {}
+    });
+    return !error;
+  } catch (err) {
+    console.warn('[SolitudeScan] Log de segurança indisponível:', err && err.message);
+    return false;
   }
+}
+
+function limparEstadoSessaoLocal() {
   Object.assign(AppState.usuario, {
     logado: false, id: null, email: "", nome: "LeitorSolitude", telefone: "",
     foto: PLACEHOLDERS.AVATAR_SVG, isAdmin: false, isVip: false, planoVip: null, vipExpiraEm: null
@@ -614,6 +643,123 @@ async function fazerLogout() {  if (AppState.supabase) {
   AppState.notificacoes.lista = [];
   atualizarPerfilTela();
   atualizarVisibilidadeAdmin();
+  const log = document.getElementById('logSegurancaContainer');
+  if (log) log.innerHTML = '<li class="empty-hint">Entre na sua conta para ver o histórico de segurança.</li>';
+}
+
+async function carregarLogSeguranca(forcar) {
+  const box = document.getElementById('logSegurancaContainer');
+  if (!box) return;
+  if (!AppState.usuario.logado || !AppState.supabase) {
+    box.innerHTML = '<li class="empty-hint">Entre na sua conta para ver o histórico de segurança.</li>';
+    return;
+  }
+  if (box.dataset.carregado === '1' && !forcar) return;
+  box.innerHTML = '<li class="empty-hint">Carregando eventos...</li>';
+  try {
+    // A RLS permite ao titular ler os próprios eventos (migration s7).
+    const { data, error } = await AppState.supabase
+      .from('security_events')
+      .select('event, detail, created_at')
+      .eq('user_id', AppState.usuario.id)
+      .order('created_at', { ascending: false })
+      .limit(10);
+    if (error) throw error;
+    const lista = Array.isArray(data) ? data : [];
+    if (!lista.length) {
+      box.innerHTML = '<li class="empty-hint">Nenhum evento de segurança registrado ainda.</li>';
+    } else {
+      box.innerHTML = lista.map(item => {
+        const rotulo = EVENTOS_SEGURANCA_ROTULOS[item.event] || String(item.event || 'Evento');
+        const quando = item.created_at ? new Date(item.created_at).toLocaleString('pt-BR') : '';
+        return '<li class="security-log-item"><span class="security-log-event">' + escaparHtml(rotulo) + '</span>' +
+          '<time class="security-log-time" datetime="' + escaparHtml(item.created_at || '') + '">' + escaparHtml(quando) + '</time></li>';
+      }).join('');
+    }
+    box.dataset.carregado = '1';
+  } catch (err) {
+    console.warn('[SolitudeScan] Falha ao carregar log de segurança:', err && err.message);
+    box.innerHTML = '<li class="empty-hint">Não foi possível carregar o log agora. Tente novamente.</li>';
+  }
+}
+
+function encerrarSessoesOutrosDispositivos() {
+  if (!AppState.usuario.logado) { fazerLogin(); return; }
+  abrirConfirmacao(
+    'Encerrar sessões',
+    'Você será desconectado de todos os dispositivos, incluindo este. Depois será necessário entrar novamente. Deseja continuar?',
+    async () => {
+      await registrarEventoSeguranca('sessoes_encerradas', { origem: 'painel_conta' });
+      let encerrou = false;
+      try {
+        const { error } = await AppState.supabase.auth.signOut({ scope: 'global' });
+        encerrou = !error;
+      } catch (err) {
+        encerrou = false;
+      }
+      if (!encerrou) {
+        try { await AppState.supabase.auth.signOut(); encerrou = true; } catch (e) { encerrou = false; }
+      }
+      limparEstadoSessaoLocal();
+      switchTab('tab-home');
+      mostrarToast(
+        encerrou
+          ? 'Todas as sessões foram encerradas. Entre novamente com sua senha.'
+          : 'Não foi possível encerrar as sessões agora. Tente novamente em instantes.',
+        encerrou ? 'info' : 'erro',
+        8000
+      );
+    }
+  );
+}
+
+function abrirAlteracaoEmail() {
+  if (!AppState.usuario.logado) { fazerLogin(); return; }
+  const campo = document.getElementById('novoEmail');
+  if (campo) campo.value = '';
+  const atual = document.getElementById('emailAtualHint');
+  if (atual) atual.textContent = 'E-mail atual: ' + (AppState.usuario.email || '—');
+  toggleModal('emailModal', true);
+}
+
+async function executarAlteracaoEmail(event) {
+  event.preventDefault();
+  const campo = document.getElementById('novoEmail');
+  const novo = String((campo && campo.value) || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(novo)) {
+    mostrarToast('Digite um e-mail válido para continuar.', 'alerta');
+    return;
+  }
+  if (novo === String(AppState.usuario.email || '').toLowerCase()) {
+    mostrarToast('Este já é o e-mail atual da sua conta.', 'alerta');
+    return;
+  }
+  if (!AppState.supabase) {
+    mostrarToast('Sistema offline. Tente novamente em instantes.', 'erro');
+    return;
+  }
+  try {
+    // O Supabase exige confirmação nos dois endereços antes de efetivar a troca.
+    const { error } = await AppState.supabase.auth.updateUser(
+      { email: novo },
+      { emailRedirectTo: window.location.origin + '/' }
+    );
+    if (error) throw error;
+    await registrarEventoSeguranca('email_alteracao_solicitada', { origem: 'painel_conta' });
+    toggleModal('emailModal', false);
+    mostrarToast('Enviamos um link de confirmação para ' + novo + ' e para o e-mail atual. A troca só vale após confirmar nos dois endereços.', 'sucesso', 10000);
+  } catch (err) {
+    console.warn('[SolitudeScan] Falha ao alterar e-mail:', err && err.message);
+    mostrarToast('Não foi possível iniciar a alteração de e-mail. Confirme o endereço e tente novamente.', 'erro', 8000);
+  }
+}
+
+async function fazerLogout() {
+  await registrarEventoSeguranca('logout', { origem: 'painel_conta' });
+  if (AppState.supabase) {
+    try { await AppState.supabase.auth.signOut(); } catch (e) {}
+  }
+  limparEstadoSessaoLocal();
   switchTab('tab-home');
   mostrarToast('Você saiu da sua conta. Até a próxima leitura!', 'info');
 }
@@ -1024,22 +1170,21 @@ function garantirZonaPerigoPerfil() {
 }
 
 function solicitarExclusaoConta() {
+  if (!AppState.usuario.logado) { fazerLogin(); return; }
   abrirConfirmacao(
     'Excluir Conta',
-    'Esta ação é irreversível. Todos os seus dados serão perdidos. Deseja continuar?',
+    'Esta ação é irreversível. Todos os seus dados serão perdidos. O pedido fica registrado e é atendido em até 30 dias. Deseja continuar?',
     async () => {
       if (!AppState.supabase || !AppState.usuario.logado) return;
       try {
-        const { error } = await AppState.supabase.from('account_deletion_requests').insert({
-          user_id: AppState.usuario.id,
-          requested_at: new Date().toISOString()
-        });
+        // RPC usa auth.uid() no servidor: o cliente não escolhe o titular do pedido.
+        const { error } = await AppState.supabase.rpc('solicitar_exclusao_conta');
         if (error) throw error;
-        mostrarToast('Solicitação enviada. Sua conta será excluída em até 30 dias.', 'info', 8000);
-        fazerLogout();
+        mostrarToast('Solicitação registrada. Sua conta será excluída em até 30 dias. Você receberá a confirmação no e-mail cadastrado.', 'info', 9000);
+        await fazerLogout();
       } catch (err) {
         console.error('[SolitudeScan] Erro ao solicitar exclusão:', err);
-        mostrarToast('Falha ao processar solicitação.', 'erro');
+        mostrarToast('Falha ao processar a solicitação de exclusão. Tente novamente ou fale com o suporte.', 'erro', 8000);
       }
     }
   );
@@ -2855,6 +3000,7 @@ function switchTabProfile(aba, element) {
     btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
   });
   renderizarAbasPerfil();
+  if (aba === 'conta') carregarLogSeguranca();
 }
 
 function abrirModalPix(plano) {
@@ -3058,8 +3204,95 @@ function trocarAbaAdmin(aba) {
   if (alvo) alvo.classList.add('active');
   const btn = document.querySelector('.admin-tab-btn[data-tab="' + aba + '"]');
   if (btn) btn.classList.add('active');
-  const cargas = { obras: carregarObrasAdmin, usuarios: carregarUsuariosAdmin, pagamentos: carregarPagamentosAdmin, denuncias: carregarDenunciasAdmin };
+  const cargas = { obras: carregarObrasAdmin, usuarios: carregarUsuariosAdmin, pagamentos: carregarPagamentosAdmin, denuncias: carregarDenunciasAdmin, equipes: carregarEquipesAdmin };
   if (cargas[aba]) cargas[aba]();
+}
+
+async function carregarEquipesAdmin() {
+  const container = document.getElementById('adminEquipesLista');
+  if (!container || !AppState.supabase || !AppState.usuario.isAdmin) return;
+  estadoAdmin(container, 'loading', 'Carregando equipes...');
+  try {
+    const { data: equipes, error } = await AppState.supabase
+      .from('teams')
+      .select('id, nome, descricao, owner_id, created_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    if (!equipes || !equipes.length) return estadoAdmin(container, 'empty', 'Nenhuma equipe criada ainda.');
+    const ids = equipes.map(equipe => equipe.id);
+    const { data: membros } = await AppState.supabase
+      .from('team_members')
+      .select('team_id, user_id, cargo')
+      .in('team_id', ids);
+    const contagem = {};
+    (membros || []).forEach(membro => {
+      contagem[membro.team_id] = (contagem[membro.team_id] || 0) + 1;
+    });
+    container.innerHTML = equipes.map(equipe => {
+      const id = escaparHtml(equipe.id);
+      return itemAdmin({
+        id: equipe.id,
+        titulo: escaparHtml(equipe.nome),
+        linha: escaparHtml(equipe.descricao || 'Sem descrição'),
+        meta: (contagem[equipe.id] || 0) + ' membro(s)',
+        acoes: botaoAdmin('', `vincularEquipeObra('${id}')`, 'fa-link', 'Vincular a obra')
+      });
+    }).join('');
+  } catch (err) {
+    console.error('[SolitudeScan] Erro ao carregar equipes:', err);
+    estadoAdmin(container, 'error', 'Falha ao carregar equipes.');
+  }
+}
+
+async function criarEquipeAdmin(event) {
+  event.preventDefault();
+  if (!AppState.supabase || !AppState.usuario.isAdmin) return;
+  const nome = String((document.getElementById('equipeNome') || {}).value || '').trim();
+  const descricao = String((document.getElementById('equipeDescricao') || {}).value || '').trim();
+  if (nome.length < 2) {
+    mostrarToast('Informe um nome de equipe com pelo menos 2 caracteres.', 'alerta');
+    return;
+  }
+  try {
+    const { error } = await AppState.supabase.from('teams').insert({
+      nome: nome,
+      descricao: descricao || null,
+      owner_id: AppState.usuario.id
+    });
+    if (error) throw error;
+    const form = document.getElementById('equipeForm');
+    if (form) form.reset();
+    mostrarToast('Equipe criada com sucesso.', 'sucesso');
+    carregarEquipesAdmin();
+  } catch (err) {
+    console.error('[SolitudeScan] Erro ao criar equipe:', err);
+    mostrarToast('Não foi possível criar a equipe. Verifique sua permissão.', 'erro');
+  }
+}
+
+async function vincularEquipeObra(teamId) {
+  if (!AppState.usuario.isAdmin || !AppState.supabase) return;
+  const obras = Array.isArray(AppState.modais.listaObras) ? AppState.modais.listaObras : [];
+  if (!obras.length) {
+    mostrarToast('Cadastre uma obra antes de vincular a equipe.', 'alerta');
+    return;
+  }
+  const opcoes = obras.map((obra, indice) => (indice + 1) + '. ' + obra.title).join('\n');
+  const escolha = window.prompt('Número da obra para vincular a esta equipe:\n' + opcoes);
+  const indice = Number(escolha) - 1;
+  if (!Number.isInteger(indice) || !obras[indice]) return;
+  try {
+    const { error } = await AppState.supabase.from('work_team').upsert({
+      work_id: obras[indice].id,
+      team_id: teamId,
+      definido_por: AppState.usuario.id
+    }, { onConflict: 'work_id' });
+    if (error) throw error;
+    mostrarToast('Equipe vinculada à obra "' + obras[indice].title + '".', 'sucesso');
+  } catch (err) {
+    console.error('[SolitudeScan] Erro ao vincular equipe:', err);
+    mostrarToast('Não foi possível vincular a equipe à obra.', 'erro');
+  }
 }
 
 function itemAdmin({ id, imagem, titulo, linha, meta, acoes }) {
