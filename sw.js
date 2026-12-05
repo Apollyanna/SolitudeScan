@@ -1,5 +1,7 @@
-const CACHE = 'solitude-v11';
+const CACHE = 'solitude-v12';
 const CORE = [
+  './qualidade.css',
+  './qualidade.js',
   '/',
   '/index.html',
   '/style.css',
