@@ -93,6 +93,13 @@
 .manga-card:hover,
 .manga-card:focus-visible {
   --fx-ty: -6px;
+  /* Repetido aqui: style.css também declara transform no :hover, e precisamos
+     manter o tilt vivo durante a interação. */
+  transform:
+    perspective(900px)
+    rotateX(var(--fx-rx, 0deg))
+    rotateY(var(--fx-ry, 0deg))
+    translate3d(0, var(--fx-ty, 0px), 0);
   border-color: rgba(var(--primaria-rgb), 0.40);
   box-shadow: 0 26px 44px -28px rgba(0, 0, 0, 0.95), var(--fx-brilho);
 }
