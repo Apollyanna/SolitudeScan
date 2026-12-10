@@ -159,10 +159,45 @@ try {
     if (erros.length) falhas.push({ fase: 2, gatilho: alvo.gatilho, rotulo: alvo.rotulo, motivo: erros[0].slice(0, 160) });
   }
 
+  // Fase 3 — painel administrativo: a aba "Referências" (memória de sites).
+  // O painel exige login, então abrimos a camada e a aba diretamente pelas
+  // funções do próprio app para validar a ligação da UI.
+  const painel = { aberto: false, abaVisivel: false, formulario: false, falhas: [] };
+  erros.length = 0;
+  await abrir();
+  await pagina.evaluate(() => {
+    if (typeof abrirPainelAdmin === 'function') abrirPainelAdmin();
+    const modal = document.getElementById('adminModal');
+    if (modal) {
+      modal.classList.add('active');
+      modal.style.display = 'flex';
+      modal.removeAttribute('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+  });
+  await pagina.waitForTimeout(260);
+  painel.aberto = await pagina.locator('#adminModal').isVisible().catch(() => false);
+  await pagina.evaluate(() => {
+    if (typeof trocarAbaAdmin === 'function') trocarAbaAdmin('referencias');
+  });
+  await pagina.waitForTimeout(260);
+  painel.abaVisivel = await pagina.locator('#adminTabReferencias').isVisible().catch(() => false);
+  painel.formulario = await pagina.locator('#referenciaForm').isVisible().catch(() => false);
+
+  // Enviar o formulário vazio deve apenas validar, nunca quebrar o JS.
+  const botaoSalvar = pagina.locator('#referenciaForm button[type="submit"]').first();
+  if (await botaoSalvar.count()) {
+    await botaoSalvar.click({ timeout: 2000 }).catch(() => {});
+    await pagina.waitForTimeout(260);
+  }
+  if (erros.length) painel.falhas.push(erros[0].slice(0, 160));
+  if (!painel.abaVisivel) painel.falhas.push('aba Referências não ficou visível');
+  if (!painel.formulario) painel.falhas.push('formulário de referência não ficou visível');
+
   await navegador.close();
   navegador = null;
-  console.log(JSON.stringify({ fase1: alvos.length, fase2: vistos.size, falhas, avisos }, null, 2));
-  if (falhas.length) process.exitCode = 1;
+  console.log(JSON.stringify({ fase1: alvos.length, fase2: vistos.size, fase3: painel, falhas, avisos }, null, 2));
+  if (falhas.length || painel.falhas.length) process.exitCode = 1;
 } finally {
   if (navegador) await navegador.close().catch(() => {});
   servidor.kill('SIGTERM');
