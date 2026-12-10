@@ -3238,7 +3238,7 @@ function trocarAbaAdmin(aba) {
   if (alvo) alvo.classList.add('active');
   const btn = document.querySelector('.admin-tab-btn[data-tab="' + aba + '"]');
   if (btn) btn.classList.add('active');
-  const cargas = { obras: carregarObrasAdmin, usuarios: carregarUsuariosAdmin, pagamentos: carregarPagamentosAdmin, denuncias: carregarDenunciasAdmin, equipes: carregarEquipesAdmin };
+  const cargas = { obras: carregarObrasAdmin, usuarios: carregarUsuariosAdmin, pagamentos: carregarPagamentosAdmin, denuncias: carregarDenunciasAdmin, equipes: carregarEquipesAdmin, referencias: carregarReferenciasAdmin };
   if (cargas[aba]) cargas[aba]();
 }
 
@@ -3326,6 +3326,113 @@ async function vincularEquipeObra(teamId) {
   } catch (err) {
     console.error('[SolitudeScan] Erro ao vincular equipe:', err);
     mostrarToast('Não foi possível vincular a equipe à obra.', 'erro');
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SITES DE REFERÊNCIA — memória do produto no painel
+   Aceita apenas http(s); o painel lembra nome, link, categoria e observações.
+   -------------------------------------------------------------------------- */
+function normalizarUrlReferencia(valor) {
+  const bruto = String(valor ?? '').trim();
+  if (!bruto) return '';
+  try {
+    const url = new URL(bruto);
+    return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+async function carregarReferenciasAdmin() {
+  const container = document.getElementById('adminReferenciasLista');
+  if (!container || !AppState.supabase || !ehEquipe()) return;
+  estadoAdmin(container, 'loading', 'Carregando referências...');
+  try {
+    const { data, error } = await AppState.supabase
+      .from('reference_sites')
+      .select('id, nome, url, categoria, notas, ordem, created_at')
+      .order('ordem', { ascending: true })
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    if (!data || !data.length) {
+      return estadoAdmin(container, 'empty', 'Nenhum site de referência salvo ainda.');
+    }
+    container.innerHTML = data.map(ref => {
+      const id = escaparHtml(ref.id);
+      const url = normalizarUrlReferencia(ref.url);
+      const link = url
+        ? '<a href="' + escaparHtml(url) + '" target="_blank" rel="noopener noreferrer nofollow">' + escaparHtml(url) + '</a>'
+        : escaparHtml(String(ref.url || ''));
+      const notas = ref.notas ? ' — ' + escaparHtml(ref.notas) : '';
+      const acoes = ehAdmTotal()
+        ? botaoAdmin('danger', "removerReferenciaAdmin('" + id + "')", 'fa-trash', 'Remover referência')
+        : '';
+      return itemAdmin({
+        id: ref.id,
+        titulo: escaparHtml(ref.nome),
+        linha: link + notas,
+        meta: escaparHtml(ref.categoria || 'layout'),
+        acoes: acoes
+      });
+    }).join('');
+  } catch (err) {
+    console.error('[SolitudeScan] Erro ao carregar referências:', err);
+    estadoAdmin(container, 'error', 'Falha ao carregar as referências.');
+  }
+}
+
+async function salvarReferenciaAdmin(event) {
+  event.preventDefault();
+  if (!AppState.supabase || !ehEquipe()) {
+    mostrarToast('Apenas administradores e equipe editorial podem salvar referências.', 'erro');
+    return;
+  }
+  const nome = String((document.getElementById('referenciaNome') || {}).value || '').trim();
+  const url = normalizarUrlReferencia((document.getElementById('referenciaUrl') || {}).value);
+  const categoria = String((document.getElementById('referenciaCategoria') || {}).value || 'layout');
+  const notas = String((document.getElementById('referenciaNotas') || {}).value || '').trim();
+  if (nome.length < 2) {
+    mostrarToast('Informe o nome do site com pelo menos 2 caracteres.', 'alerta');
+    return;
+  }
+  if (!url) {
+    mostrarToast('Informe um endereço válido começando com https://', 'alerta');
+    return;
+  }
+  try {
+    const { error } = await AppState.supabase.from('reference_sites').insert({
+      nome: nome,
+      url: url,
+      categoria: categoria,
+      notas: notas || null,
+      criado_por: AppState.usuario.id
+    });
+    if (error) throw error;
+    const form = document.getElementById('referenciaForm');
+    if (form) form.reset();
+    mostrarToast('Referência "' + nome + '" salva.', 'sucesso');
+    carregarReferenciasAdmin();
+  } catch (err) {
+    console.error('[SolitudeScan] Erro ao salvar referência:', err);
+    mostrarToast('Não foi possível salvar. Verifique sua permissão ou se o link já existe.', 'erro');
+  }
+}
+
+async function removerReferenciaAdmin(id) {
+  if (!AppState.supabase || !ehAdmTotal()) {
+    mostrarToast('Apenas o ADM TOTAL pode remover referências.', 'erro');
+    return;
+  }
+  if (!window.confirm('Remover esta referência da memória do painel?')) return;
+  try {
+    const { error } = await AppState.supabase.from('reference_sites').delete().eq('id', id);
+    if (error) throw error;
+    mostrarToast('Referência removida.', 'sucesso');
+    carregarReferenciasAdmin();
+  } catch (err) {
+    console.error('[SolitudeScan] Erro ao remover referência:', err);
+    mostrarToast('Não foi possível remover a referência.', 'erro');
   }
 }
 
