@@ -809,6 +809,7 @@
         <button type="button" role="tab" class="admin-tab-btn" data-tab="pagamentos" onclick="trocarAbaAdmin('pagamentos')">Pagamentos</button>
         <button type="button" role="tab" class="admin-tab-btn" data-tab="denuncias" onclick="trocarAbaAdmin('denuncias')">Denúncias</button>
         <button type="button" role="tab" class="admin-tab-btn" data-tab="equipes" onclick="trocarAbaAdmin('equipes')">Equipes</button>
+        <button type="button" role="tab" class="admin-tab-btn" data-tab="referencias" onclick="trocarAbaAdmin('referencias')">Referências</button>
       </div>
       <div id="adminTabObras" class="admin-tab-content active">
         <button type="button" class="btn-primary" onclick="abrirFormularioObra()"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nova Obra</button>
@@ -825,6 +826,22 @@
           <button type="submit" class="btn-primary small"><i class="fa-solid fa-plus" aria-hidden="true"></i> Criar equipe</button>
         </form>
         <div id="adminEquipesLista"></div>
+      </div>
+      <div id="adminTabReferencias" class="admin-tab-content">
+        <p class="empty-hint">Sites que o painel deve lembrar como referência de layout, catálogo, leitor e conteúdo.</p>
+        <form id="referenciaForm" class="admin-form-inline" onsubmit="salvarReferenciaAdmin(event)">
+          <input id="referenciaNome" required minlength="2" maxlength="120" placeholder="Nome do site" aria-label="Nome do site de referência">
+          <input id="referenciaUrl" type="url" required maxlength="300" placeholder="https://exemplo.com" aria-label="Endereço do site de referência">
+          <select id="referenciaCategoria" aria-label="Categoria da referência">
+            <option value="layout">Layout</option>
+            <option value="catalogo">Catálogo</option>
+            <option value="leitor">Leitor</option>
+            <option value="conteudo">Conteúdo</option>
+          </select>
+          <input id="referenciaNotas" maxlength="500" placeholder="Observações (opcional)" aria-label="Observações sobre a referência">
+          <button type="submit" class="btn-primary small"><i class="fa-solid fa-plus" aria-hidden="true"></i> Salvar referência</button>
+        </form>
+        <div id="adminReferenciasLista"></div>
       </div>
     </div>
   </div>
