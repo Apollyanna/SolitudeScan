@@ -52,7 +52,7 @@ def test_css_versionado_nos_html():
     for pagina in RAIZ.glob("*.html"):
         conteudo = pagina.read_text(encoding="utf-8")
         if "style.css" in conteudo:
-            assert "style.css?v=7" in conteudo, f"{pagina.name} usa versão antiga do CSS"
+            assert "style.css?v=8" in conteudo, f"{pagina.name} usa versão antiga do CSS"
 
 
 def test_papeis_adm_total_adm_e_leitor():
