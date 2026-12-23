@@ -77,12 +77,15 @@ def test_contraste_modo_claro_atende_aa():
     texto2 = _token(css, "html.light", "--texto-2")
     texto3 = _token(css, "html.light", "--texto-3")
     primaria = _token(css, "html.light", "--primaria")
+    rosa = _token(css, "html.light", "--rosa-claro")
     assert "--texto-3" in bloco and "--primaria" in bloco, "tokens do claro ausentes"
     assert _contraste(texto, fundo) >= 7
     assert _contraste(texto2, fundo) >= 4.5
     assert _contraste(texto3, fundo) >= 4.5, "texto-3 do claro precisa de 4.5:1"
     assert _contraste(texto3, card) >= 4.5
     assert _contraste(primaria, card) >= 4.5, "primária como texto no claro"
+    assert _contraste(rosa, fundo) >= 4.5, "links/rotulos com --rosa-claro no claro"
+    assert _contraste(rosa, card) >= 4.5
 
 
 def test_contraste_modo_escuro_atende_aa():
@@ -99,6 +102,13 @@ def test_hovers_do_claro_nao_herdam_branco():
     for seletor in ("html.light .nav-btn:hover", "html.light .btn-secondary:hover",
                     "html.light .legal-page a:hover", "html.light .legal-back:hover"):
         assert seletor in css, f"falta override de contraste: {seletor}"
+
+
+def test_link_das_paginas_legais_usa_token_corrigido_no_claro():
+    css = _texto("style.css")
+    assert ".legal-page a { color: var(--rosa-claro)" in css
+    bloco = _bloco(css, "html.light")
+    assert "--rosa-claro: #c2185b" in bloco, "token de link precisa escurecer no claro"
 
 
 def test_paginas_legais_sem_tema_escuro_fixo_em_linha():
