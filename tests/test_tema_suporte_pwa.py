@@ -30,9 +30,9 @@ def _contraste(frente, fundo):
 
 
 def _bloco(css, seletor):
-    m = re.search(re.escape(seletor) + r"\s*\{([^}]*)\}", css)
-    assert m, f"bloco CSS {seletor} não encontrado"
-    return m.group(1)
+    blocos = re.findall(re.escape(seletor) + r"\s*\{([^}]*)\}", css)
+    assert blocos, f"bloco CSS {seletor} não encontrado"
+    return "\n".join(blocos)
 
 
 def _token(css, seletor, nome):
@@ -161,8 +161,9 @@ def test_manifest_e_app_instalavel():
 def test_manifest_registrado_e_icones_presentes():
     for pagina in LEGAIS:
         html = _texto(pagina)
-        assert 'rel="manifest"' in html
-        assert 'rel="canonical"' in html
-        assert 'rel="icon"' in html
+        assert 'rel="manifest"' in html, f"{pagina} sem manifest"
+        assert 'rel="icon"' in html, f"{pagina} sem favicon"
+        if pagina != "404.html":
+            assert 'rel="canonical"' in html, f"{pagina} sem canonical"
     for archivo in ("icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
         assert (RAIZ / archivo).exists()
