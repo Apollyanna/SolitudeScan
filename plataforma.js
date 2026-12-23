@@ -200,8 +200,13 @@
     var nav = document.querySelector('.nav-links') || document.querySelector('.navbar') || document.querySelector('nav');
 
     if (nav) {
+      if (!PF.ehStaff()) {
+        var antigo = document.getElementById('pfNavPainel') || nav.querySelector('.pf-nav-painel');
+        if (antigo) antigo.remove();
+      }
       if (PF.ehStaff() && !nav.querySelector('.pf-nav-painel')) {
         var b = document.createElement('button');
+        b.id = 'pfNavPainel';
         b.type = 'button';
         b.className = 'nav-link pf-nav-btn pf-nav-painel';
         b.textContent = 'Painel';

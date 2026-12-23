@@ -13,7 +13,6 @@ import hashlib
 import hmac
 import json
 import os
-import posixpath
 import urllib.error
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -33,8 +32,9 @@ CABECALHOS_SEGURANCA = {
         "media-src 'self' https: blob:; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
         "font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; "
-        "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
         "worker-src 'self' blob: https://cdnjs.cloudflare.com; "
+        "manifest-src 'self'; object-src 'none'; "
         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     ),
 }

@@ -78,6 +78,12 @@ function escaparHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// Serializa um valor como literal JS seguro para uso dentro de atributos HTML.
+// JSON.stringify cuida de aspas/escapes em JS; escaparHtml impede a quebra do atributo.
+function escaparJsArg(valor) {
+  return escaparHtml(JSON.stringify(String(valor ?? '')));
+}
+
 function sanitizarUrlImagem(url, fallback, paraHtml = true) {
   const valor = String(url ?? '').trim();
   if (!valor) return fallback;
@@ -1414,10 +1420,13 @@ function estadoVazio(icone, titulo, texto, acaoRotulo, acao) {
 }
 
 function filtrarPorOrdem(ordem) {
-  const select = document.getElementById('ordenacaoSelect') || document.getElementById('ordemFiltro');
-  if (select) select.value = ordem;
   AppState.catalogo.ordemFiltro = ordem;
-  if (typeof aplicarFiltros === 'function') aplicarFiltros();
+  const select = document.getElementById('ordenacaoSelect') || document.getElementById('ordemFiltro');
+  if (select) {
+    select.value = ordem;
+    // Dispara o listener de mudança para o catálogo ser re-renderizado e ordenado.
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   const secao = document.getElementById('catalogoSection');
   if (secao && secao.scrollIntoView) secao.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -2479,7 +2488,8 @@ function renderizarComentarios(obraId) {
 function renderizarComentarioThread(comentario, todos, obraId, nivel) {
   const autor = comentario.profiles || {};
   const id = escaparHtml(comentario.id);
-  const obra = escaparHtml(obraId);
+  const idJs = escaparJsArg(comentario.id);
+  const obraJs = escaparJsArg(obraId);
   const avatar = sanitizarUrlImagem(autor.avatar_url, PLACEHOLDERS.AVATAR_SVG);
   const podeExcluir = AppState.usuario.logado && (AppState.usuario.id === comentario.user_id || AppState.usuario.isAdmin);
   const adminBadge = autor.is_admin ? '<span class="admin-badge"><i class="fa-solid fa-shield" aria-hidden="true"></i> Admin</span>' : '';
@@ -2498,10 +2508,10 @@ function renderizarComentarioThread(comentario, todos, obraId, nivel) {
         </div>
         <p class="comment-text">${spoiler}${escaparHtml(comentario.content)}</p>
         <div class="comment-actions">
-          <button type="button" class="btn-text" onclick="curtirComentario('${id}', '${obra}')"><i class="fa-regular fa-thumbs-up" aria-hidden="true"></i> Curtir</button>
-          ${nivel < 3 ? `<button type="button" class="btn-text" onclick="responderComentario('${id}')"><i class="fa-solid fa-reply" aria-hidden="true"></i> Responder</button>` : ''}
-          <button type="button" class="btn-text" onclick="denunciarComentario('${id}')"><i class="fa-solid fa-flag" aria-hidden="true"></i> Denunciar</button>
-          ${podeExcluir ? `<button type="button" class="btn-text danger" onclick="confirmarExclusaoComentario('${id}', '${obra}')"><i class="fa-solid fa-trash" aria-hidden="true"></i> Excluir</button>` : ''}
+          <button type="button" class="btn-text" onclick="curtirComentario(${idJs}, ${obraJs})"><i class="fa-regular fa-thumbs-up" aria-hidden="true"></i> Curtir</button>
+          ${nivel < 3 ? `<button type="button" class="btn-text" onclick="responderComentario(${idJs})"><i class="fa-solid fa-reply" aria-hidden="true"></i> Responder</button>` : ''}
+          <button type="button" class="btn-text" onclick="denunciarComentario(${idJs})"><i class="fa-solid fa-flag" aria-hidden="true"></i> Denunciar</button>
+          ${podeExcluir ? `<button type="button" class="btn-text danger" onclick="confirmarExclusaoComentario(${idJs}, ${obraJs})"><i class="fa-solid fa-trash" aria-hidden="true"></i> Excluir</button>` : ''}
         </div>
       </div>
     </div>${respostas}`;
