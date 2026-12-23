@@ -1,4 +1,4 @@
-const CACHE = 'solitude-v12';
+const CACHE = 'solitude-v13';
 const CORE = [
   './qualidade.css',
   './qualidade.js',
@@ -24,7 +24,12 @@ const CORE = [
   '/apple-touch-icon.png',
   '/sobre.html',
   '/faq.html',
-  '/404.html'
+  '/404.html',
+  '/contato.html',
+  '/termos.html',
+  '/privacidade.html',
+  '/denuncia.html',
+  '/tema.js'
 ];
 
 self.addEventListener('install', e => {
