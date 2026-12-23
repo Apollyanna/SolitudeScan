@@ -4,9 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="#ec4899">
     <title>Página não encontrada | SolitudeScan</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     <link rel="stylesheet" href="/style.css?v=8">
     <link rel="stylesheet" href="/efeitos.css?v=1">
 <link rel="stylesheet" href="/qualidade.css?v=1">
@@ -19,7 +22,11 @@
         <p class="error-code">404</p>
         <h1>Esta página não existe</h1>
         <p style="color:var(--texto-claro)">O endereço pode estar incorreto ou o conteúdo foi movido.</p>
-        <a class="btn-primary" href="/">Voltar para o início</a>
+        <div class="support-actions" style="justify-content:center;">
+          <a class="btn-primary" href="/">Voltar para o início</a>
+          <a class="btn-secondary" href="/contato">Falar com o suporte</a>
+        </div>
+        <button type="button" class="btn-secondary" data-tema-toggle><i class="fa-solid fa-sun" aria-hidden="true"></i> Alternar tema claro/escuro</button>
       </section>
     </main>
     <script src="/efeitos.js?v=1" defer></script>
