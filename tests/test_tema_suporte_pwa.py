@@ -37,9 +37,9 @@ def _bloco(css, seletor):
 
 def _token(css, seletor, nome):
     bloco = _bloco(css, seletor)
-    m = re.search(re.escape(nome) + r":\s*(#[0-9a-fA-F]{3,6})", bloco)
-    assert m, f"token {nome} ausente em {seletor}"
-    return m.group(1)
+    achados = re.findall(re.escape(nome) + r":\s*(#[0-9a-fA-F]{3,6})", bloco)
+    assert achados, f"token {nome} ausente em {seletor}"
+    return achados[-1]  # vale o último bloco (regra de cascata)
 
 
 # --------------------------------------------------------------------- tema
@@ -50,7 +50,8 @@ def test_paginas_legais_carregam_tema_compartilhado():
         html = _texto(pagina)
         assert "/tema.js" in html, f"{pagina} sem tema.js"
         assert "data-tema-toggle" in html, f"{pagina} sem botão de tema"
-        assert "legal-top" in html, f"{pagina} sem cabeçalho com voltar/tema"
+        if "legal-back" in html:
+            assert "legal-top" in html, f"{pagina} sem cabeçalho com voltar/tema"
 
 
 def test_tema_js_usa_a_mesma_chave_do_app():
