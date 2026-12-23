@@ -100,8 +100,18 @@ def test_contraste_modo_escuro_atende_aa():
 def test_hovers_do_claro_nao_herdam_branco():
     css = _texto("style.css")
     for seletor in ("html.light .nav-btn:hover", "html.light .btn-secondary:hover",
-                    "html.light .legal-page a:hover", "html.light .legal-back:hover"):
+                    "html.light .legal-page a:hover", "html.light .legal-back:hover",
+                    "html.light .btn-ghost:hover", "html.light .close-btn:hover",
+                    "html.light .search-clear:hover", "html.light .btn-danger:hover"):
         assert seletor in css, f"falta override de contraste: {seletor}"
+
+
+def test_item_ativo_do_menu_legivel_no_claro():
+    css = _texto("style.css")
+    assert "html.light .nav-link.active { background: var(--primaria); color: #fff; }" in css
+    assert "html.light .nav-link.active i { color: #fff; }" in css
+    # fundo sólido no claro: #be185d com branco fica acima de 4.5:1
+    assert _contraste("#be185d", "#ffffff") >= 4.5
 
 
 def test_link_das_paginas_legais_usa_token_corrigido_no_claro():
