@@ -1384,6 +1384,15 @@ html.light .legal-back:focus-visible,
 html.light .footer-social a:hover,
 html.light .btn-icon:hover { color: var(--primaria); }
 
+/* Modo claro: ativo/hover do menu e botões que herdavam texto branco do escuro */
+html.light .nav-link:hover { background: var(--fundo-hover); }
+html.light .nav-link.active { background: var(--primaria); color: #fff; }
+html.light .nav-link.active i { color: #fff; }
+html.light .btn-ghost:hover,
+html.light .close-btn:hover,
+html.light .search-clear:hover { color: var(--texto); }
+html.light .btn-danger:hover { color: #9f1239; }
+
 /* Cabeçalho das páginas legais: voltar + alternar tema + ações de suporte */
 .legal-top {
   display: flex;
