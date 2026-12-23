@@ -1368,6 +1368,55 @@ html.light .reader-modal, html.light .reader-content { background: #0b0810; }
 html.light .modal { background: rgba(26, 20, 32, 0.5); }
 html.light .site-footer { background: #efeaf5; }
 
+/* Contraste do modo claro: tokens legíveis (AA) e hovers que herdavam branco do escuro */
+html.light {
+  --texto-3: #6b6280;
+  --primaria: #be185d;
+  --primaria-rgb: 190, 24, 93;
+}
+html.light .btn-secondary:hover,
+html.light .nav-btn:hover,
+html.light .legal-page a:hover,
+html.light .btn-link:hover,
+html.light .legal-back:hover,
+html.light .legal-back:focus-visible,
+html.light .footer-social a:hover,
+html.light .btn-icon:hover { color: var(--primaria); }
+
+/* Cabeçalho das páginas legais: voltar + alternar tema + ações de suporte */
+.legal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.legal-tema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--borda);
+  background: var(--fundo-card);
+  color: var(--texto-2);
+  cursor: pointer;
+  transition: var(--trans);
+}
+.legal-tema:hover, .legal-tema:focus-visible {
+  color: var(--primaria);
+  border-color: var(--primaria);
+  background: var(--fundo-elev);
+}
+.support-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.support-actions .btn, .support-actions .btn-secondary {
+  padding: 9px 14px;
+  font-size: var(--fs-sm);
+}
+
 /* --------------------------------------------------------- Movimento */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
