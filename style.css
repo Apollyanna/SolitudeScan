@@ -1373,6 +1373,7 @@ html.light {
   --texto-3: #6b6280;
   --primaria: #be185d;
   --primaria-rgb: 190, 24, 93;
+  --rosa-claro: #c2185b; /* rótulos/links usam este token: no claro precisa ser legível */
 }
 html.light .btn-secondary:hover,
 html.light .nav-btn:hover,
