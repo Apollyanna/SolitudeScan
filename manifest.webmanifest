@@ -2,7 +2,7 @@
   "id": "/",
   "name": "SolitudeScan",
   "short_name": "SolitudeScan",
-  "description": "Leia manhwas, mangas e manhuas online com experiencia de leitura profissional, rapida e segura.",
+  "description": "Leia manhwas, mangás e manhuas online com experiência de leitura profissional, rápida e segura.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -46,6 +46,13 @@
       "short_name": "VIP",
       "description": "Planos VIP",
       "url": "/?tab=vip",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Contato",
+      "short_name": "Contato",
+      "description": "Falar com o suporte do SolitudeScan",
+      "url": "/contato",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
